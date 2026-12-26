@@ -1,0 +1,37 @@
+{
+  "id": "syn-bad-horizon-02",
+  "method": "depth",
+  "args": {
+    "ref": 2.0,
+    "ref_top": [
+      292.6724,
+      237.3004
+    ],
+    "ref_base": [
+      295.9202,
+      885.9842
+    ],
+    "top": [
+      592.1368,
+      378.0785
+    ],
+    "base": [
+      590.0929,
+      619.0863
+    ],
+    "horizon": 360.0,
+    "err": 3.0,
+    "tol": 0.01,
+    "horizon_err": 5.0
+  },
+  "truth": 1.647,
+  "claim": 1.647,
+  "expected_verdict": "TRUE",
+  "unit": "m",
+  "tags": [
+    "synthetic",
+    "depth",
+    "bad-horizon"
+  ],
+  "source": "synthetic pinhole f=1000 cx=500 cam_h=1.5m horizon=400"
+}

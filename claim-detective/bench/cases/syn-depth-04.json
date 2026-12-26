@@ -1,0 +1,38 @@
+{
+  "id": "syn-depth-04",
+  "method": "depth",
+  "args": {
+    "ref": 1.8484,
+    "ref_top": [
+      252.7074,
+      273.0658
+    ],
+    "ref_base": [
+      249.2395,
+      933.4805
+    ],
+    "top": [
+      643.9416,
+      347.5234
+    ],
+    "base": [
+      635.6502,
+      624.3441
+    ],
+    "horizon": 400.0,
+    "err": 3.0,
+    "tol": 0.01,
+    "horizon_err": 5.0
+  },
+  "truth": 1.8245,
+  "claim": 1.186,
+  "expected_verdict": "FALSE",
+  "unit": "m",
+  "tags": [
+    "synthetic",
+    "depth",
+    "noisy",
+    "level"
+  ],
+  "source": "synthetic pinhole f=1000 cx=500 cam_h=1.5m horizon=400"
+}

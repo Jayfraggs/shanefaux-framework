@@ -1,0 +1,39 @@
+{
+  "id": "syn-cant-tell-08",
+  "method": "depth",
+  "args": {
+    "ref": 1.9259,
+    "ref_top": [
+      398.3629,
+      318.1188
+    ],
+    "ref_base": [
+      395.3544,
+      677.1067
+    ],
+    "top": [
+      633.6262,
+      476.4424
+    ],
+    "base": [
+      633.5611,
+      553.0677
+    ],
+    "horizon": 400.0,
+    "err": 3.0,
+    "tol": 0.02,
+    "horizon_err": 15.0
+  },
+  "truth": 0.6956,
+  "claim": 0.6956,
+  "expected_verdict": "CANT_TELL",
+  "unit": "m",
+  "tags": [
+    "synthetic",
+    "depth",
+    "noisy",
+    "level",
+    "cant-tell"
+  ],
+  "source": "synthetic pinhole f=1000 cx=500 cam_h=1.5m horizon=400"
+}

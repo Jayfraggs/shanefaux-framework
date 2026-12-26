@@ -1,0 +1,1524 @@
+{
+  "schema": 1,
+  "timestamp": "20261226T170413_192652Z",
+  "tag_filter": null,
+  "measure_script": "/home/antigravity/Jayfraggs/shanefaux-framework/claim-detective/scripts/measure.py",
+  "summary": {
+    "overall": {
+      "count": 48,
+      "succeeded": 48,
+      "failed": 0,
+      "median_abs_pct_error": 0.9706358854059969,
+      "worst_abs_pct_error": 25.75428224782724,
+      "coverage": 0.8333333333333334,
+      "verdict_accuracy": 0.8333333333333334,
+      "verdict_checked": 48,
+      "false_confident": 8,
+      "failures": []
+    },
+    "by_method": {
+      "depth": {
+        "count": 48,
+        "succeeded": 48,
+        "failed": 0,
+        "median_abs_pct_error": 0.9706358854059969,
+        "worst_abs_pct_error": 25.75428224782724,
+        "coverage": 0.8333333333333334,
+        "verdict_accuracy": 0.8333333333333334,
+        "verdict_checked": 48,
+        "false_confident": 8,
+        "failures": []
+      }
+    },
+    "by_tag": {
+      "bad-horizon": {
+        "count": 8,
+        "succeeded": 8,
+        "failed": 0,
+        "median_abs_pct_error": 10.65726648092516,
+        "worst_abs_pct_error": 25.75428224782724,
+        "coverage": 0.0,
+        "verdict_accuracy": 0.0,
+        "verdict_checked": 8,
+        "false_confident": 8,
+        "failures": []
+      },
+      "cant-tell": {
+        "count": 8,
+        "succeeded": 8,
+        "failed": 0,
+        "median_abs_pct_error": 2.4761204302716595,
+        "worst_abs_pct_error": 7.193651725153842,
+        "coverage": 1.0,
+        "verdict_accuracy": 1.0,
+        "verdict_checked": 8,
+        "false_confident": 0,
+        "failures": []
+      },
+      "depth": {
+        "count": 48,
+        "succeeded": 48,
+        "failed": 0,
+        "median_abs_pct_error": 0.9706358854059969,
+        "worst_abs_pct_error": 25.75428224782724,
+        "coverage": 0.8333333333333334,
+        "verdict_accuracy": 0.8333333333333334,
+        "verdict_checked": 48,
+        "false_confident": 8,
+        "failures": []
+      },
+      "level": {
+        "count": 40,
+        "succeeded": 40,
+        "failed": 0,
+        "median_abs_pct_error": 0.8116315002476149,
+        "worst_abs_pct_error": 7.193651725153842,
+        "coverage": 1.0,
+        "verdict_accuracy": 1.0,
+        "verdict_checked": 40,
+        "false_confident": 0,
+        "failures": []
+      },
+      "noisy": {
+        "count": 40,
+        "succeeded": 40,
+        "failed": 0,
+        "median_abs_pct_error": 0.8116315002476149,
+        "worst_abs_pct_error": 7.193651725153842,
+        "coverage": 1.0,
+        "verdict_accuracy": 1.0,
+        "verdict_checked": 40,
+        "false_confident": 0,
+        "failures": []
+      },
+      "synthetic": {
+        "count": 48,
+        "succeeded": 48,
+        "failed": 0,
+        "median_abs_pct_error": 0.9706358854059969,
+        "worst_abs_pct_error": 25.75428224782724,
+        "coverage": 0.8333333333333334,
+        "verdict_accuracy": 0.8333333333333334,
+        "verdict_checked": 48,
+        "false_confident": 8,
+        "failures": []
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "syn-bad-horizon-01",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "bad-horizon"
+      ],
+      "truth": 1.4539,
+      "claim": 1.4539,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.5616693041950775,
+      "low": 1.5045660310265971,
+      "high": 1.6219808654358099,
+      "verdict": "FALSE",
+      "abs_pct_error": 7.4124289287487155,
+      "covered": false,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-bad-horizon-02",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "bad-horizon"
+      ],
+      "truth": 1.647,
+      "claim": 1.647,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.5090305054360778,
+      "low": 1.457790724175114,
+      "high": 1.5620184414622087,
+      "verdict": "FALSE",
+      "abs_pct_error": 8.377018492041424,
+      "covered": false,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-bad-horizon-03",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "bad-horizon"
+      ],
+      "truth": 1.7988,
+      "claim": 1.7988,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 2.2620680290739164,
+      "low": 2.111801143325547,
+      "high": 2.438989956950143,
+      "verdict": "FALSE",
+      "abs_pct_error": 25.75428224782724,
+      "covered": false,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-bad-horizon-04",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "bad-horizon"
+      ],
+      "truth": 1.9813,
+      "claim": 1.9813,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.8898860490435792,
+      "low": 1.8390611844141684,
+      "high": 1.9416048780149866,
+      "verdict": "FALSE",
+      "abs_pct_error": 4.613836923051577,
+      "covered": false,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-bad-horizon-05",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "bad-horizon"
+      ],
+      "truth": 2.0784,
+      "claim": 2.0784,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 2.509215952646001,
+      "low": 2.365848292132632,
+      "high": 2.6783809230790956,
+      "verdict": "FALSE",
+      "abs_pct_error": 20.728250223537394,
+      "covered": false,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-bad-horizon-06",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "bad-horizon"
+      ],
+      "truth": 1.2277,
+      "claim": 1.2277,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.1720868779335554,
+      "low": 1.1277191198133665,
+      "high": 1.216845873502938,
+      "verdict": "FALSE",
+      "abs_pct_error": 4.529862512539272,
+      "covered": false,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-bad-horizon-07",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "bad-horizon"
+      ],
+      "truth": 2.1498,
+      "claim": 2.1498,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 2.4738047571531516,
+      "low": 2.343548507361684,
+      "high": 2.6257230081765366,
+      "verdict": "FALSE",
+      "abs_pct_error": 15.071390694629812,
+      "covered": false,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-bad-horizon-08",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "bad-horizon"
+      ],
+      "truth": 1.4476,
+      "claim": 1.4476,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.2603165405350465,
+      "low": 1.2011981590074623,
+      "high": 1.3216451444534962,
+      "verdict": "FALSE",
+      "abs_pct_error": 12.937514469808892,
+      "covered": false,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-cant-tell-01",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level",
+        "cant-tell"
+      ],
+      "truth": 0.6082,
+      "claim": 0.6082,
+      "expected_verdict": "CANT_TELL",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.6410450285302548,
+      "low": 0.5686965342762119,
+      "high": 0.724970648900744,
+      "verdict": "CANT_TELL",
+      "abs_pct_error": 5.400366414050451,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-cant-tell-02",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level",
+        "cant-tell"
+      ],
+      "truth": 0.5475,
+      "claim": 0.5475,
+      "expected_verdict": "CANT_TELL",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.5329095313949521,
+      "low": 0.46273282314777786,
+      "high": 0.609086237968897,
+      "verdict": "CANT_TELL",
+      "abs_pct_error": 2.6649257726114826,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-cant-tell-03",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level",
+        "cant-tell"
+      ],
+      "truth": 0.7022,
+      "claim": 0.7022,
+      "expected_verdict": "CANT_TELL",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.7042762642097686,
+      "low": 0.620548099801476,
+      "high": 0.8039101148392028,
+      "verdict": "CANT_TELL",
+      "abs_pct_error": 0.2956798931598669,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-cant-tell-04",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level",
+        "cant-tell"
+      ],
+      "truth": 0.7412,
+      "claim": 0.7412,
+      "expected_verdict": "CANT_TELL",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.7489030098730853,
+      "low": 0.6638699518523995,
+      "high": 0.8491786045369005,
+      "verdict": "CANT_TELL",
+      "abs_pct_error": 1.0392619904324563,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-cant-tell-05",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level",
+        "cant-tell"
+      ],
+      "truth": 0.5999,
+      "claim": 0.5999,
+      "expected_verdict": "CANT_TELL",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.5803986408360893,
+      "low": 0.4967496521163429,
+      "high": 0.6793367868645636,
+      "verdict": "CANT_TELL",
+      "abs_pct_error": 3.2507683220387924,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-cant-tell-06",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level",
+        "cant-tell"
+      ],
+      "truth": 0.6154,
+      "claim": 0.6154,
+      "expected_verdict": "CANT_TELL",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.628681039657159,
+      "low": 0.5467580255658745,
+      "high": 0.7250816659116334,
+      "verdict": "CANT_TELL",
+      "abs_pct_error": 2.1581149914135684,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-cant-tell-07",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level",
+        "cant-tell"
+      ],
+      "truth": 0.7153,
+      "claim": 0.7153,
+      "expected_verdict": "CANT_TELL",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.7316611648239765,
+      "low": 0.6464521968061759,
+      "high": 0.834665357582953,
+      "verdict": "CANT_TELL",
+      "abs_pct_error": 2.2873150879318365,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-cant-tell-08",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level",
+        "cant-tell"
+      ],
+      "truth": 0.6956,
+      "claim": 0.6956,
+      "expected_verdict": "CANT_TELL",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.7456390414001701,
+      "low": 0.6587628703591096,
+      "high": 0.850591255474353,
+      "verdict": "CANT_TELL",
+      "abs_pct_error": 7.193651725153842,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": [
+        "range is wide (>10% of estimate)"
+      ]
+    },
+    {
+      "id": "syn-depth-01",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.2316,
+      "claim": 1.2316,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.2324838337097404,
+      "low": 1.1977847842521223,
+      "high": 1.2662784347814826,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.07176304885842177,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-02",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 2.1289,
+      "claim": 2.874,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 2.1094607309214206,
+      "low": 2.04578819262789,
+      "high": 2.177382136348171,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.9131133016383663,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-03",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.2001,
+      "claim": 1.2001,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.2037336735606592,
+      "low": 1.1775941654320692,
+      "high": 1.229476665982962,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.302780898313411,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-04",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.8245,
+      "claim": 1.186,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.8433006072369171,
+      "low": 1.7771531953039972,
+      "high": 1.9119141748715445,
+      "verdict": "FALSE",
+      "abs_pct_error": 1.030452575331166,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-05",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.4386,
+      "claim": 1.4386,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.4316317986936329,
+      "low": 1.4054300619799973,
+      "high": 1.4579295197073208,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.4843737874577517,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-06",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.8144,
+      "claim": 2.4494,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.8460255313013603,
+      "low": 1.7697965416194743,
+      "high": 1.9237133783022664,
+      "verdict": "FALSE",
+      "abs_pct_error": 1.743029723399485,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-07",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.4969,
+      "claim": 1.4969,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.5013324954092337,
+      "low": 1.4666866261120022,
+      "high": 1.5362650908032673,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.29611165804221057,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-08",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 2.031,
+      "claim": 1.3202,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 2.0419674128949414,
+      "low": 1.9932528709683681,
+      "high": 2.0924914962538854,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.5400006349060216,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-09",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.6598,
+      "claim": 1.6598,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.6580957242384793,
+      "low": 1.5989048848315512,
+      "high": 1.7191438266130887,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.10267958558384488,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-10",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.7122,
+      "claim": 2.3115,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.7312104367463406,
+      "low": 1.6961571339220758,
+      "high": 1.7655383726535994,
+      "verdict": "FALSE",
+      "abs_pct_error": 1.1102930000198936,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-11",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.1445,
+      "claim": 1.1445,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.1449243600009884,
+      "low": 1.1219084325558601,
+      "high": 1.1678973696336736,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.037078200173729405,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-12",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.6081,
+      "claim": 1.0453,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.5922185889672962,
+      "low": 1.5595621197609184,
+      "high": 1.624540105118285,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.9875885226480882,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-13",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 2.0382,
+      "claim": 2.0382,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 2.0560016450203014,
+      "low": 2.0178052500974046,
+      "high": 2.0949046470416364,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.8734003051860256,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-14",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.123,
+      "claim": 1.516,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.0915325355666354,
+      "low": 1.0463182856722293,
+      "high": 1.1363559405358943,
+      "verdict": "FALSE",
+      "abs_pct_error": 2.802089441973693,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-15",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.5497,
+      "claim": 1.5497,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.5518367312066046,
+      "low": 1.5186031979982944,
+      "high": 1.5849464227486703,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.13788031274469342,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-16",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.347,
+      "claim": 0.8756,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.3480855019286324,
+      "low": 1.2991945482081106,
+      "high": 1.398132278128364,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.08058663167278675,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-17",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.3785,
+      "claim": 1.3785,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.3597018076060459,
+      "low": 1.3292941795795918,
+      "high": 1.3900284803069047,
+      "verdict": "TRUE",
+      "abs_pct_error": 1.3636701047482185,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-18",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.9771,
+      "claim": 2.669,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.9618559695306115,
+      "low": 1.9203893409420425,
+      "high": 2.0042877090792306,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.7710298148494564,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-19",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.9231,
+      "claim": 1.9231,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.922720367258294,
+      "low": 1.862981282508003,
+      "high": 1.9843749352188862,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.019740665680726358,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-20",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.8672,
+      "claim": 1.2137,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.8697772153591685,
+      "low": 1.8409039142231702,
+      "high": 1.8995914331827373,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.13802567262042362,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-21",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.2842,
+      "claim": 1.2842,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.2889448065138263,
+      "low": 1.248112749210462,
+      "high": 1.3314832783321606,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.36947566686078875,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-22",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.7604,
+      "claim": 2.3765,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.7706766230441116,
+      "low": 1.7376779933529052,
+      "high": 1.8043002064032485,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.5837663624239712,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-23",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.3254,
+      "claim": 1.3254,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.332643208576186,
+      "low": 1.303123812234971,
+      "high": 1.361131272115706,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.54649227223374,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-24",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 0.9922,
+      "claim": 0.6449,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 0.9902120894060497,
+      "low": 0.9707307408882871,
+      "high": 1.009675101163135,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.20035381918467196,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-25",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 2.1804,
+      "claim": 2.1804,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 2.192716442065693,
+      "low": 2.122428346872236,
+      "high": 2.2665190994785753,
+      "verdict": "TRUE",
+      "abs_pct_error": 0.5648707606720195,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-26",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 2.0793,
+      "claim": 2.8071,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 2.0970204846291325,
+      "low": 2.0377775996954277,
+      "high": 2.1581158869367743,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.8522331856457732,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-27",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.6038,
+      "claim": 1.6038,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.6256711935591823,
+      "low": 1.5753343750308482,
+      "high": 1.6772297207803226,
+      "verdict": "TRUE",
+      "abs_pct_error": 1.363710784336104,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-28",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.2368,
+      "claim": 0.804,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.2424352639903007,
+      "low": 1.1914789154719956,
+      "high": 1.294345969623978,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.45563259947451384,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-29",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.5436,
+      "claim": 1.5436,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.5268117303112365,
+      "low": 1.4899759341112864,
+      "high": 1.5633431160317344,
+      "verdict": "TRUE",
+      "abs_pct_error": 1.0876049293057508,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-30",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.8958,
+      "claim": 2.5594,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.9138799270186913,
+      "low": 1.8560566893360575,
+      "high": 1.9749822661681418,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.9536832481639055,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-31",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.2258,
+      "claim": 1.2258,
+      "expected_verdict": "TRUE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.2132093020538228,
+      "low": 1.1870792434990083,
+      "high": 1.239018448323842,
+      "verdict": "TRUE",
+      "abs_pct_error": 1.02714129108967,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "syn-depth-32",
+      "method": "depth",
+      "tags": [
+        "synthetic",
+        "depth",
+        "noisy",
+        "level"
+      ],
+      "truth": 1.717,
+      "claim": 1.116,
+      "expected_verdict": "FALSE",
+      "unit": "m",
+      "status": "ok",
+      "exit_code": 0,
+      "estimate": 1.7221075473100074,
+      "low": 1.6820666255405399,
+      "high": 1.7621227809887325,
+      "verdict": "FALSE",
+      "abs_pct_error": 0.2974692667447459,
+      "covered": true,
+      "assumptions": [
+        "level camera",
+        "flat ground",
+        "accurate horizon line",
+        "reference size within tolerance"
+      ],
+      "warnings": []
+    }
+  ]
+}

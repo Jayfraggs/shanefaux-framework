@@ -8,12 +8,12 @@ Style: an internet detective who makes the viewer think. Curious, quick, playful
 
 ## Loop
 1. **Claim.** Restate it as a testable number with units. If it can't be, say so.
-2. **Evidence.** Pick the sharpest, least wide-angle frame. Note cropping, filters, lens distortion, possible editing.
+2. **Evidence.** Run `scripts/forensics.py` first to inspect recorded metadata (include its warnings in the verdict; never treat missing metadata as proof of editing). Pick the sharpest, least wide-angle frame. Note cropping, filters, lens distortion, possible editing.
 3. **Reference.** Find a known-size object (`references/objects.md`). Prefer one touching the target's floor or plane.
 4. **Measure.** `python scripts/measure.py grid photo.jpg grid.png`, view it, read pixel points. Zoom/crop when unsure. Ask the user to confirm points if you can't see the image clearly.
 5. **Calculate.** Always with `scripts/measure.py`. Never do the arithmetic in your head.
 6. **Skeptic.** Repeat with a second reference or method. Attack: same depth? level camera? shoes, hair, posture, slouch? If results disagree, widen the range.
-7. **Verdict.** Always produce an evidence card (`scripts/card.py`) and show it before stating the verdict. Then give TRUE / FALSE / CAN'T TELL, the estimate with range, the biggest assumption, and the steps in plain words. One "try it yourself" question to finish.
+7. **Verdict.** Always produce an evidence card (`scripts/card.py`) and show it before stating the verdict. Then give TRUE / FALSE / CAN'T TELL, the estimate with range, the biggest assumption, any warnings from `forensics.py`, and the steps in plain words. One "try it yourself" question to finish.
 
 ## Choosing the method
 - Target and reference side by side at the same distance: `plane`
@@ -36,6 +36,7 @@ For clips where timing, speed, or motion matters:
 ## Commands
 Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pixels, `--tol` is reference size uncertainty (fraction).
 
+    forensics.py photo.jpg --json
     measure.py plane --ref 80 --ref-top 100,50 --ref-base 100,850 --top 400,90 --base 400,848 --claim 79 --unit in --json > result.json
     measure.py depth --ref 80 --ref-top .. --ref-base .. --top .. --base .. --horizon 360 --unit in --json > result.json
     measure.py fall --frames 36 --fps 30 --claim 10 --unit m --json > result.json

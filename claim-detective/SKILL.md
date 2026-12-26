@@ -23,12 +23,24 @@ Style: an internet detective who makes the viewer think. Curious, quick, playful
 
 To find the horizon: extend two lines that are parallel on the ground (floor tiles, table edges); they meet on it.
 
+## Video claim branch
+For clips where timing, speed, or motion matters:
+1. `video.py info clip.mp4 --json` — check resolution, rotation, VFR, duplicates, timestamps.
+2. `video.py sharp clip.mp4 --start S --end E --top 5 --out frames/` — pick the clearest frame for reference scale.
+3. `video.py track clip.mp4 --start-frame N --end-frame M --point x,y --out track.csv` — track with forward-backward check and camera-shake check (add `--stabilize` if the camera moves).
+4. **Verify the overlay** (`track_overlay.png` or `.mp4`) visually before trusting the track.
+5. `video.py motion track.csv --scale-ref-px P --scale-ref-len L [--fit fall] --json > result.json` — fit on real timestamps; for free-fall compare against 9.81 m/s^2 and name all five possible mismatch causes (playback speed, scale, drag, perspective, editing).
+6. Produce and show an evidence card (`scripts/card.py`) before stating the verdict.
+
 ## Commands
 Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pixels, `--tol` is reference size uncertainty (fraction).
 
     measure.py plane --ref 80 --ref-top 100,50 --ref-base 100,850 --top 400,90 --base 400,848 --claim 79 --unit in --json > result.json
     measure.py depth --ref 80 --ref-top .. --ref-base .. --top .. --base .. --horizon 360 --unit in --json > result.json
     measure.py fall --frames 36 --fps 30 --claim 10 --unit m --json > result.json
+    video.py info clip.mp4 --json
+    video.py track clip.mp4 --start-frame 0 --end-frame 30 --point 320,120 --out track.csv
+    video.py motion track.csv --scale-ref-px 100 --scale-ref-len 1.0 --fit fall --json > result.json
     card.py --image photo.jpg --result result.json --out card.png --claim-text "He's 6'7\""
 
 ## Limits

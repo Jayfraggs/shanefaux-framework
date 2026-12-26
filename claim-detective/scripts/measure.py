@@ -60,7 +60,7 @@ def simulate(fn, a, n=4000):
     out.sort()
     return tuple(out[int(len(out) * q)] for q in (0.025, 0.5, 0.975))
 
-def build_result(method, lo, mid, hi, unit, claim, assumptions, warnings=None, points=None):
+def build_result(method, lo, mid, hi, unit, claim, assumptions, warnings=None, points=None, extra=None):
     warn = list(warnings or [])
     if mid != 0 and (hi - lo) > 0.1 * mid:
         warn.append("range is wide (>10% of estimate)")
@@ -78,6 +78,8 @@ def build_result(method, lo, mid, hi, unit, claim, assumptions, warnings=None, p
     }
     if points is not None:
         res["points"] = points
+    if extra:
+        res.update(extra)
     return res
 
 def report(lo, mid, hi, claim):
@@ -157,7 +159,10 @@ def main():
                 "top": list(a.top),
                 "base": list(a.base),
             }
-            res = build_result(a.cmd, lo, mid, hi, a.unit, a.claim, assumptions, points=points)
+            extra = {"ref": float(a.ref)}
+            if a.cmd == "depth":
+                extra["horizon"] = float(a.horizon)
+            res = build_result(a.cmd, lo, mid, hi, a.unit, a.claim, assumptions, points=points, extra=extra)
             print(json.dumps(res))
         else:
             report(lo, mid, hi, a.claim)

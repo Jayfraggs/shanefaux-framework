@@ -13,7 +13,7 @@ Style: an internet detective who makes the viewer think. Curious, quick, playful
 4. **Measure.** `python scripts/measure.py grid photo.jpg grid.png`, view it, read pixel points. Zoom/crop when unsure. Ask the user to confirm points if you can't see the image clearly.
 5. **Calculate.** Always with `scripts/measure.py`. Never do the arithmetic in your head.
 6. **Skeptic.** Repeat with a second reference or method. Attack: same depth? level camera? shoes, hair, posture, slouch? If results disagree, widen the range.
-7. **Verdict.** TRUE / FALSE / CAN'T TELL, the estimate with range, the biggest assumption, then the steps in plain words. One "try it yourself" question to finish.
+7. **Verdict.** Always produce an evidence card (`scripts/card.py`) and show it before stating the verdict. Then give TRUE / FALSE / CAN'T TELL, the estimate with range, the biggest assumption, and the steps in plain words. One "try it yourself" question to finish.
 
 ## Choosing the method
 - Target and reference side by side at the same distance: `plane`
@@ -26,9 +26,10 @@ To find the horizon: extend two lines that are parallel on the ground (floor til
 ## Commands
 Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pixels, `--tol` is reference size uncertainty (fraction).
 
-    measure.py plane --ref 80 --ref-top 100,50 --ref-base 100,850 --top 400,90 --base 400,848 --claim 79
-    measure.py depth --ref 80 --ref-top .. --ref-base .. --top .. --base .. --horizon 360
-    measure.py fall --frames 36 --fps 30 --claim 10
+    measure.py plane --ref 80 --ref-top 100,50 --ref-base 100,850 --top 400,90 --base 400,848 --claim 79 --unit in --json > result.json
+    measure.py depth --ref 80 --ref-top .. --ref-base .. --top .. --base .. --horizon 360 --unit in --json > result.json
+    measure.py fall --frames 36 --fps 30 --claim 10 --unit m --json > result.json
+    card.py --image photo.jpg --result result.json --out card.png --claim-text "He's 6'7\""
 
 ## Limits
 Public claims and consenting people only. Never identify or locate a private person, and don't analyze bodies of minors. Height estimates are estimates: never state more precision than the range supports.

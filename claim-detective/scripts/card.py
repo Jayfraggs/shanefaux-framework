@@ -272,6 +272,25 @@ def draw_overlays(draw, result, tf, w):
             else:
                 warnings.append("horizon lies outside the photo frame")
 
+    # Reference quad (homography)
+    corners = result.get("corners")
+    if isinstance(corners, list) and len(corners) == 4:
+        mapped_c = [map_point(c, tf) for c in corners]
+        for i in range(4):
+            p1, p2 = mapped_c[i], mapped_c[(i + 1) % 4]
+            draw.line([p1, p2], fill=LABEL_BG, width=line_w + 2)
+            draw.line([p1, p2], fill=CYAN, width=line_w)
+        for pt_c in mapped_c:
+            draw_crosshair(draw, pt_c, CYAN, inner=inner, outer=outer, width=max(2, line_w - 1))
+        if result.get("width") is not None and result.get("height") is not None:
+            q_label = f"{result['width']:g}x{result['height']:g} {unit}".strip()
+        else:
+            q_label = "plane"
+        cx_q = sum(p[0] for p in mapped_c) / 4.0
+        cy_q = min(p[1] for p in mapped_c) - line_height(draw, label_font) - 14
+        q_rect = draw_tag(draw, q_label, cx_q - text_width(draw, q_label, label_font) / 2.0, cy_q, label_font, CYAN, bounds)
+        placed_rects.append(q_rect)
+
     # Reference and target lines
     ref_pair = ("ref_top", "ref_base")
     tgt_pair = ("top", "base")

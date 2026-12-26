@@ -12,6 +12,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_CASES_DIR = BASE_DIR / "bench" / "cases"
 DEFAULT_RESULTS_DIR = BASE_DIR / "bench" / "results"
 DEFAULT_MEASURE = BASE_DIR / "scripts" / "measure.py"
+DEFAULT_RECTIFY = BASE_DIR / "scripts" / "rectify.py"
 
 
 def fmt_point(pt):
@@ -20,9 +21,47 @@ def fmt_point(pt):
     return f"{pt[0]},{pt[1]}"
 
 
-def build_command(measure_script, case):
+def resolve_case_image(image_field, cases_dir):
+    p = Path(image_field)
+    if p.is_absolute():
+        return p
+    if cases_dir is not None:
+        for base in (Path(cases_dir).parent, Path(cases_dir)):
+            cand = base / p
+            if cand.is_file():
+                return cand
+    return BASE_DIR / "bench" / p
+
+
+def build_command(measure_script, case, cases_dir=None):
     method = case["method"]
     args = case["args"]
+    if method == "homography":
+        rectify_script = Path(measure_script).with_name("rectify.py")
+        if not rectify_script.is_file():
+            rectify_script = DEFAULT_RECTIFY
+        img_path = resolve_case_image(case["image"], cases_dir)
+        corners_str = " ".join(fmt_point(pt) for pt in args["corners"])
+        measure_str = " ".join(fmt_point(pt) for pt in args["measure"])
+        cmd = [
+            sys.executable, str(rectify_script), "--json",
+            f"--image={img_path}",
+            f"--corners={corners_str}",
+            f"--width={args['width']}",
+            f"--height={args['height']}",
+            f"--measure={measure_str}",
+        ]
+        if "unit" in case and case["unit"] is not None:
+            cmd.append(f"--unit={case['unit']}")
+        if "claim" in case and case["claim"] is not None:
+            cmd.append(f"--claim={case['claim']}")
+        for opt in ("err", "tol", "seed", "runs"):
+            if opt in args and args[opt] is not None:
+                cmd.append(f"--{opt}={args[opt]}")
+        if args.get("wide_angle"):
+            cmd.append("--wide-angle")
+        return cmd
+
     cmd = [sys.executable, str(measure_script), method, "--json"]
     if "unit" in case and case["unit"] is not None:
         cmd.append(f"--unit={case['unit']}")
@@ -121,7 +160,7 @@ def summarize(records):
     }
 
 
-def run_case(measure_script, case):
+def run_case(measure_script, case, cases_dir=None):
     base = {
         "id": case["id"],
         "method": case["method"],
@@ -132,7 +171,7 @@ def run_case(measure_script, case):
         "unit": case.get("unit"),
     }
     try:
-        cmd = build_command(measure_script, case)
+        cmd = build_command(measure_script, case, cases_dir=cases_dir)
     except (KeyError, ValueError) as exc:
         return {**base, "status": "error", "exit_code": None, "error": f"bad case args: {exc}"}
 
@@ -218,7 +257,7 @@ def cmd_run(a):
         print(f"Measure script not found: {measure_script}", file=sys.stderr)
         raise SystemExit(2)
 
-    records = [run_case(measure_script, case) for case in cases]
+    records = [run_case(measure_script, case, cases_dir=a.cases_dir) for case in cases]
     now = dt.datetime.now(dt.timezone.utc)
     ts = now.strftime("%Y%m%dT%H%M%S_%fZ")
     payload = {

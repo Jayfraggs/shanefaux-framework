@@ -18,6 +18,7 @@ Style: an internet detective who makes the viewer think. Curious, quick, playful
 ## Choosing the method
 - Target and reference side by side at the same distance: `plane`
 - Different distances on flat ground, horizon findable, camera roughly level: `depth`
+- Flat surface photographed at an angle with a known rectangle ON that same plane: `rectify.py` (`homography`)
 - Falling object: `fall`
 - None fits: say CAN'T TELL and name the photo that would settle it.
 
@@ -38,6 +39,7 @@ Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pix
     measure.py plane --ref 80 --ref-top 100,50 --ref-base 100,850 --top 400,90 --base 400,848 --claim 79 --unit in --json > result.json
     measure.py depth --ref 80 --ref-top .. --ref-base .. --top .. --base .. --horizon 360 --unit in --json > result.json
     measure.py fall --frames 36 --fps 30 --claim 10 --unit m --json > result.json
+    rectify.py --image p.jpg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --width 36 --height 80 --unit in --measure "ax,ay bx,by" --preview flat.png --json > result.json
     video.py info clip.mp4 --json
     video.py track clip.mp4 --start-frame 0 --end-frame 30 --point 320,120 --out track.csv
     video.py motion track.csv --scale-ref-px 100 --scale-ref-len 1.0 --fit fall --json > result.json

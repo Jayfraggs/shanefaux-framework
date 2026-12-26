@@ -33,6 +33,13 @@ For clips where timing, speed, or motion matters:
 5. `video.py motion track.csv --scale-ref-px P --scale-ref-len L [--fit fall] --json > result.json` — fit on real timestamps; for free-fall compare against 9.81 m/s^2 and name all five possible mismatch causes (playback speed, scale, drag, perspective, editing).
 6. Produce and show an evidence card (`scripts/card.py`) before stating the verdict.
 
+## Optional auto-detection (assist, never decide)
+- Core commands never need AI packages. Optional weights live in `models/` via `scripts/setup_models.py` (Apache-2.0 only; downloads only after confirmation).
+- `detect.py segment` proposes candidate masks and `top`/`base` points marked `"source":"auto"`. Any unconfirmed `"auto"` point forces `verdict` to `CANT_TELL` with warning `"unconfirmed points"`.
+- **Never run `detect.py confirm` on the user's behalf.** Only human review marks points confirmed or moved.
+- `detect.py depth` checks distance differences to warn against `plane`; it never outputs the target height.
+- Segment only what the user clicks: no face recognition, identification, batch processing of people, or body analysis of minors.
+
 ## Commands
 Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pixels, `--tol` is reference size uncertainty (fraction).
 
@@ -41,6 +48,9 @@ Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pix
     measure.py depth --ref 80 --ref-top .. --ref-base .. --top .. --base .. --horizon 360 --unit in --json > result.json
     measure.py fall --frames 36 --fps 30 --claim 10 --unit m --json > result.json
     rectify.py --image p.jpg --corners "x1,y1 x2,y2 x3,y3 x4,y4" --width 36 --height 80 --unit in --measure "ax,ay bx,by" --preview flat.png --json > result.json
+    detect.py segment --image p.jpg --point x,y --out prop.json --preview prop.png
+    detect.py depth --image p.jpg --points "x1,y1 x2,y2" --focal-px 1000 --out depth.json --preview depth.png
+    detect.py confirm prop.json --set base=x,y --out confirmed.json
     video.py info clip.mp4 --json
     video.py track clip.mp4 --start-frame 0 --end-frame 30 --point 320,120 --out track.csv
     video.py motion track.csv --scale-ref-px 100 --scale-ref-len 1.0 --fit fall --json > result.json

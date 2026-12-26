@@ -14,9 +14,18 @@ from PIL import Image
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 try:
-    from measure import verdict as compute_verdict
+    from measure import has_unconfirmed_points, load_point_sources, verdict as compute_verdict
 except ImportError:
-    def compute_verdict(low, mid, high, claim):
+    def has_unconfirmed_points(point_sources):
+        vals = point_sources.values() if isinstance(point_sources, dict) else (point_sources or [])
+        return any(str(v).strip().lower() == "auto" for v in vals if v is not None)
+
+    def load_point_sources(points_json=None, point_sources_arg=None):
+        return {}
+
+    def compute_verdict(low, mid, high, claim, point_sources=None):
+        if has_unconfirmed_points(point_sources):
+            return "CANT_TELL"
         if claim is None:
             return None
         if not (low <= claim <= high):
@@ -272,6 +281,8 @@ def main():
     p.add_argument("--wide-angle", action="store_true", help="Flag image as wide-angle (adds distortion warning).")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--runs", type=int, default=4000)
+    p.add_argument("--points-json", help="Optional detect.py proposal/confirmed JSON to enforce confirmation gate.")
+    p.add_argument("--point-sources", help="Optional comma-separated point sources (e.g. top=auto,base=confirmed).")
     p.add_argument("--json", action="store_true")
     a = p.parse_args()
 
@@ -327,6 +338,11 @@ def main():
         if exif_warn:
             warnings.append(exif_warn)
 
+    sources = load_point_sources(a.points_json, a.point_sources)
+    unconfirmed = has_unconfirmed_points(sources)
+    if unconfirmed:
+        warnings.append("unconfirmed points")
+
     if a.preview:
         save_preview(img, a.corners, a.width, a.height, a.measure[0], a.measure[1], m1, m2, mid, a.unit, a.preview)
 
@@ -338,7 +354,7 @@ def main():
         "high": float(hi),
         "unit": a.unit,
         "claim": a.claim,
-        "verdict": compute_verdict(lo, mid, hi, a.claim),
+        "verdict": compute_verdict(lo, mid, hi, a.claim, point_sources=sources),
         "assumptions": assumptions,
         "warnings": warnings,
         "corners": [list(c) for c in a.corners],
@@ -350,6 +366,8 @@ def main():
         "quad_coverage": float(quad_area / (img_w * img_h)),
         "valid_runs": valid_runs,
     }
+    if sources:
+        res["point_sources"] = dict(sources)
     if a.preview:
         res["preview"] = str(a.preview)
 

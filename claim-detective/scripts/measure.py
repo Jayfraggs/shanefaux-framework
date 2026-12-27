@@ -142,14 +142,22 @@ def report(lo, mid, hi, claim, point_sources=None):
             print("range is wide: verdict should be CAN'T TELL")
 
 def grid(src, dst, step):
-    from PIL import Image, ImageDraw
-    im = Image.open(src).convert("RGB")  # pixel coords match this unrotated file
+    from PIL import Image, ImageDraw, UnidentifiedImageError
+    try:
+        im = Image.open(src).convert("RGB")  # pixel coords match this unrotated file
+    except (OSError, UnidentifiedImageError) as exc:
+        print(f"Cannot open image {src!r}: {exc}", file=sys.stderr)
+        raise SystemExit(2)
     d = ImageDraw.Draw(im)
     for x in range(0, im.width, step):
         d.line([(x, 0), (x, im.height)], fill=(0, 255, 255)); d.text((x + 2, 2), str(x), fill=(255, 0, 0))
     for y in range(0, im.height, step):
         d.line([(0, y), (im.width, y)], fill=(0, 255, 255)); d.text((2, y + 2), str(y), fill=(255, 0, 0))
-    im.save(dst)
+    try:
+        im.save(dst)
+    except (OSError, ValueError) as exc:
+        print(f"Cannot save grid {dst!r}: {exc}", file=sys.stderr)
+        raise SystemExit(2)
 
 def main():
     p = argparse.ArgumentParser()

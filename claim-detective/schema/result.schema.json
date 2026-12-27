@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jayfraggs/shanefaux-framework/claim-detective/schema/result.schema.json",
+  "title": "Claim Detective Shared Result",
+  "type": "object",
+  "required": [
+    "schema",
+    "method",
+    "estimate",
+    "low",
+    "high",
+    "unit",
+    "claim",
+    "verdict",
+    "assumptions",
+    "warnings"
+  ],
+  "properties": {
+    "schema": { "const": 1 },
+    "method": { "type": "string", "minLength": 1 },
+    "estimate": { "type": ["number", "null"] },
+    "low": { "type": ["number", "null"] },
+    "high": { "type": ["number", "null"] },
+    "unit": { "type": "string" },
+    "claim": { "type": ["number", "null"] },
+    "verdict": {
+      "enum": ["TRUE", "FALSE", "CANT_TELL", null]
+    },
+    "assumptions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "points": { "type": "object" },
+    "point_sources": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "additionalProperties": true
+}

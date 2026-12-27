@@ -397,13 +397,28 @@ def render_card(image_path, result, claim_text=None, size=(1080, 1920)):
     draw.rounded_rectangle(stamp_rect, radius=max(8, int(w * 0.012)), fill=v_bg)
     draw.text((pad + stamp_px, fy + stamp_py - vb[1]), v_label, font=v_font, fill=v_fg)
 
+    # Optional POST-REVEAL badge beside verdict stamp
+    right_anchor = stamp_rect[2]
+    if result.get("post_reveal"):
+        pr_label = "POST-REVEAL"
+        pr_font = load_font(max(12, int(round(w * 0.024))), bold=True)
+        pb = draw.textbbox((0, 0), pr_label, font=pr_font)
+        pw, ph = pb[2] - pb[0], pb[3] - pb[1]
+        px0 = right_anchor + 14
+        if px0 + pw + 24 < w - pad:
+            py0 = fy + (stamp_rect[3] - stamp_rect[1] - (ph + 14)) // 2
+            pr_rect = (px0, py0, px0 + pw + 24, py0 + ph + 14)
+            draw.rounded_rectangle(pr_rect, radius=max(6, int(w * 0.009)), fill=WARN_AMBER)
+            draw.text((px0 + 12, py0 + 7 - pb[1]), pr_label, font=pr_font, fill=LABEL_BG)
+            right_anchor = pr_rect[2]
+
     # Method tag beside stamp if space allows
     method_label = str(result.get("method") or "").upper()
     if method_label:
         m_font = load_font(max(12, int(round(w * 0.024))), bold=True)
         mw = text_width(draw, method_label, m_font)
         mx = w - pad - mw
-        if mx > stamp_rect[2] + 16:
+        if mx > right_anchor + 16:
             mh = line_height(draw, m_font)
             my = fy + (stamp_rect[3] - stamp_rect[1] - mh) // 2
             draw.text((mx, my), method_label, font=m_font, fill=MUTED)
@@ -419,6 +434,16 @@ def render_card(image_path, result, claim_text=None, size=(1080, 1920)):
     r_font = fit_single_line(draw, range_text, inner_w, start_size=max(18, int(round(w * 0.044))), min_size=12, bold=True)
     draw.text((pad, fy), range_text, font=r_font, fill=WHITE)
     fy += int(round(line_height(draw, r_font) * 1.35))
+
+    orig = result.get("original_result")
+    if result.get("post_reveal") and isinstance(orig, dict):
+        o_unit = orig.get("unit") or unit
+        o_suffix = f" {o_unit}" if o_unit else ""
+        o_v = VERDICT_STYLES.get(orig.get("verdict"), VERDICT_STYLES[None])[0]
+        orig_text = f"Original: {fmt_num(orig.get('estimate'))}{o_suffix} ({fmt_num(orig.get('low'))} to {fmt_num(orig.get('high'))}) — {o_v}"
+        o_font = fit_single_line(draw, orig_text, inner_w, start_size=max(14, int(round(w * 0.028))), min_size=11, bold=True)
+        draw.text((pad, fy), orig_text, font=o_font, fill=WARN_AMBER)
+        fy += int(round(line_height(draw, o_font) * 1.3))
 
     # 6. Assumes (up to 3 lines), then warnings
     remaining_h = max(24, h - pad - fy)

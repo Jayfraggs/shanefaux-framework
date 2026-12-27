@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-00e5ff?style=for-the-badge&logo=python&logoColor=111318&labelColor=111318" />
-  <img alt="Tests 54 passed" src="https://img.shields.io/badge/tests-54%20passed-16a34a?style=for-the-badge&logo=pytest&logoColor=white&labelColor=111318" />
+  <img alt="Tests 96 passed" src="https://img.shields.io/badge/tests-96%20passed-16a34a?style=for-the-badge&logo=pytest&logoColor=white&labelColor=111318" />
   <img alt="Offline & deterministic runtime" src="https://img.shields.io/badge/runtime-offline%20%26%20deterministic-ffd600?style=for-the-badge&labelColor=111318" />
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-94a3b8?style=for-the-badge&labelColor=111318" />
 </p>
@@ -16,6 +16,7 @@
 <p align="center">
   <a href="#-the-pipeline">Pipeline</a> ·
   <a href="#-toolkit">Toolkit</a> ·
+  <a href="#-investigator-mode-packs-8--9">Investigator Mode</a> ·
   <a href="#-quick-start">Quick Start</a> ·
   <a href="#-evidence-card">Evidence Card</a> ·
   <a href="#-benchmark-results">Benchmarks</a> ·
@@ -63,11 +64,33 @@ All tools live in [`claim-detective/scripts/`](claim-detective/scripts/). Every 
 | [`physics.py`](claim-detective/scripts/physics.py) | `projectile` (closed form + adaptive RK4 drag + inverse bisection + `--track`), `collision` (1D/2D solve/audit + average force), `buoyancy` (float/sink + gas lift), safe `units` (Pint, no `eval`), and `check` against `references/limits.json`. | `numpy`, `pint` |
 | [`detect.py`](claim-detective/scripts/detect.py) | Optional offline AI helper (assist, never decide): `segment` (SAM 2.1 small point proposals), `depth` (DA3Metric-Large / DA V2 Small distance warning), and `confirm` (human confirmation + zoomed crops). | `requirements-ai.txt` (optional) |
 | [`setup_models.py`](claim-detective/scripts/setup_models.py) | Sole network-capable script: downloads pinned Apache-2.0 weights after confirmation and records SHA-256 checksums in `models.lock`. | `huggingface-hub` (optional) |
-| [`card.py`](claim-detective/scripts/card.py) | Renders a metadata-stripped, shareable PNG evidence card with letterboxed photo, crosshairs, dashed horizon / homography quad, verdict stamp, range, assumptions, and warnings. | `Pillow` |
+| [`card.py`](claim-detective/scripts/card.py) | Renders a metadata-stripped, shareable PNG evidence card with letterboxed photo, crosshairs, dashed horizon / homography quad, verdict stamp, optional `POST-REVEAL` / `BLIND` / `NOT BLIND` / `ROBUST` / `FRAGILE` badges, two-line `As seen` / `Barefoot estimate` display, assumptions, and warnings. | `Pillow` |
 | [`bench.py`](claim-detective/scripts/bench.py) | Runs measurement cases (`plane`, `depth`, `fall`, `homography`, `projectile`, `collision`, `buoyancy`), tracks error/coverage/verdict accuracy/false-confident count, and compares runs (exits `1` on regression). | Stdlib |
 | [`make_synthetic.py`](claim-detective/scripts/make_synthetic.py) | Generates seeded pinhole-projection synthetic benchmark cases, including `cant-tell` and ±40 px `bad-horizon` adversarial cases. | Stdlib |
 
-References: [`objects.md`](claim-detective/references/objects.md), [`limits.json`](claim-detective/references/limits.json), and [`physics-examples.md`](claim-detective/references/physics-examples.md). Full agent workflow instructions live in [`claim-detective/SKILL.md`](claim-detective/SKILL.md).
+References: [`objects.md`](claim-detective/references/objects.md), [`limits.json`](claim-detective/references/limits.json), [`physics-examples.md`](claim-detective/references/physics-examples.md), [`corrections.json`](claim-detective/references/corrections.json), [`theories.json`](claim-detective/references/theories.json), and [`clue_map.json`](claim-detective/references/clue_map.json). Full agent workflow instructions live in [`claim-detective/SKILL.md`](claim-detective/SKILL.md).
+
+---
+
+## 🕵️ Investigator Mode (Packs 8 & 9)
+
+For full case-file investigations, [`claim-detective/scripts/investigate/`](claim-detective/scripts/investigate/) adds a 9-step offline workflow (14 Python modules including `__init__.py` and `common.py`). Check case progress anytime without skipping steps silently:
+
+| Module | Subcommands / Role |
+| --- | --- |
+| [`run.py`](claim-detective/scripts/investigate/run.py) | `status` — orchestrator tracker enforcing step order across `cases/<id>/` (Pack 9). |
+| [`blind.py`](claim-detective/scripts/investigate/blind.py) | `seal`, `lock`, `reveal` — salted `sealed.json` hash lock, `case.json` stores SHA-256 only, immutable `post_reveal` runs. |
+| [`blind_check.py`](claim-detective/scripts/investigate/blind_check.py) | `check-task`, `mask-caption`, `status` — neutral-task leak checker, caption masking, and role-separation (`BLIND` / `NOT BLIND`) grading. |
+| [`budget.py`](claim-detective/scripts/investigate/budget.py) | Error budget engine combining measurement and correction terms into *as seen* and corrected estimates. |
+| [`checklist.py`](claim-detective/scripts/investigate/checklist.py) | Builds clothing, posture, footwear, and camera error-budget terms from `references/corrections.json` (hidden feet forces `CANT_TELL`). |
+| [`suspects.py`](claim-detective/scripts/investigate/suspects.py) | `rank`, `flip` — sensitivity ranking, pairwise flip-point search, and `ROBUST` / `FRAGILE` verdict labels. |
+| [`witnesses.py`](claim-detective/scripts/investigate/witnesses.py) | `plan`, `compare` — independent witness planning, independence scoring, conservative envelope, and 7-step conflict investigation order. |
+| [`theories.py`](claim-detective/scripts/investigate/theories.py) | `init`, `update`, `show` — rival-explanations theory board seeded from `references/theories.json`. |
+| [`theory_tests.py`](claim-detective/scripts/investigate/theory_tests.py) | `forced-perspective`, `playback-speed`, `hidden-support`, `cut-composite` — diagnostic tests for rival explanations. |
+| [`clues.py`](claim-detective/scripts/investigate/clues.py) | `shadows`, `reflections`, `pendulum`, `apply` (plus `fall` / `projectile` / `collision` library helpers) mapped to theories via `references/clue_map.json`. |
+| [`experiment.py`](claim-detective/scripts/investigate/experiment.py) | `design`, `add` — safe home experiment planner (refuses 10 hazard classes with safe alternatives) and 3+ trial recorder (keeps outliers). |
+| [`report.py`](claim-detective/scripts/investigate/report.py) | `build`, `script` — 11-section `case.md` report (run-id links, number checks, GPS/serial redaction) and `60`/`90`/`180s` video scripts (~150 wpm ±10%). |
+| [`common.py`](claim-detective/scripts/investigate/common.py) | Shared case-folder, hashing, and append-only logging helpers. |
 
 ---
 
@@ -150,7 +173,15 @@ python3 scripts/detect.py depth --image photo.jpg --points "200,400 600,400" --f
 python3 scripts/detect.py confirm prop.json --set base=400,680 --out confirmed.json
 ```
 
-### 7. Run tests & benchmarks
+### 7. Investigator mode case tracker (Packs 8 & 9)
+
+```bash
+python3 scripts/investigate/blind.py seal --case-dir cases/demo --claim 79 --unit in --claim-text "He is 6'7\""
+python3 scripts/investigate/run.py status cases/demo
+python3 scripts/investigate/report.py build cases/demo --out cases/demo/case.md
+```
+
+### 8. Run tests & benchmarks
 
 ```bash
 cd claim-detective
@@ -170,7 +201,7 @@ python3 scripts/bench.py compare bench/results/OLD.json bench/results/NEW.json
 Generated directly by `scripts/card.py` from `scripts/measure.py depth --json` output:
 - Aspect-preserved, letterboxed, uncropped photo (no EXIF rotation applied so pixels match `measure.py grid`).
 - Cyan reference line, yellow target line, dashed white horizon (`depth`) or cyan 4-corner quad (`homography`), with gapped crosshairs so the clicked pixel stays visible.
-- Color + text verdict stamp (`TRUE`, `FALSE`, `CAN'T TELL`, or `ESTIMATE`), estimate + 95% range (never truncated), `Assumes:` block, and warnings.
+- Color + text verdict stamp (`TRUE`, `FALSE`, `CAN'T TELL`, or `ESTIMATE`), optional `POST-REVEAL`, `BLIND` / `NOT BLIND`, and `ROBUST` / `FRAGILE` badges, estimate + 95% range (never truncated), two-line `As seen:` / `Barefoot estimate` (or `Corrected estimate`) display when error-budget data is present, `Assumes:` block, and warnings.
 - Fresh RGB PNG output with all metadata stripped.
 
 ---
@@ -187,7 +218,7 @@ Current synthetic baseline ([`bench/results/20261226T170413_192652Z.json`](claim
 
 > The `bad-horizon` adversarial slice intentionally shifts the horizon by ±40 px to show why an unverified horizon creates biased, false-confident verdicts.
 
-Test suite: **`54 passed, 1 deselected`** (`-m "not slow"`) across `test_bench.py`, `test_card.py`, `test_detect.py`, `test_forensics.py`, `test_physics.py`, `test_rectify.py`, and `test_video.py`.
+Test suite: **`96 passed, 1 deselected`** (`-m "not slow"`) across 25 test files in [`claim-detective/tests/`](claim-detective/tests/) (2 Pillow 14 deprecation warnings on `Image.getdata()` in [`test_blind_agent.py`](claim-detective/tests/test_blind_agent.py)).
 
 ---
 
@@ -225,6 +256,7 @@ Test suite: **`54 passed, 1 deselected`** (`-m "not slow"`) across `test_bench.p
 - **Video honesty.** Fit motion on real per-frame timestamps (`ffprobe`), assume `"real-time footage"`, refuse unstabilized clips with `> 3 px` camera shift, and name all five causes (`playback speed, scale, drag, perspective, or editing`) when a free-fall fit diverges from `9.81 m/s²`.
 - **Planar honesty.** `rectify.py` only measures points **ON** the calibrated plane and refuses non-convex, wrongly ordered, collinear, tiny (`< 1%`), or degenerate (`> 5%`) quads.
 - **Physics honesty.** Every numeric input requires `value+-uncertainty unit` (never bare numbers, no `eval`). A violated model means `"inconsistent with these assumptions"`, not automatically `"fake"`; exceeding a record is `"extraordinary"`, not impossible.
+- **Investigator honesty & safety (Packs 8 & 9).** Seal claims with a salted hash before measuring and treat post-reveal edits as immutable `post_reveal` runs (`BLIND` / `NOT BLIND` role separation). Hidden feet forces `CANT_TELL`. Never create intent theories, never average conflicting witnesses, refuse 10 hazard classes in `experiment.py design` (offering safe scaled alternatives), keep outlier trials, never invent fake verdicts, and redact GPS/serial numbers in `case.md`.
 
 ---
 
@@ -240,9 +272,12 @@ shanefaux-framework/
 │   ├── pytest.ini                # Registers optional -m slow marker
 │   ├── requirements-ai.txt       # Optional AI dependencies (separate from core)
 │   ├── references/
+│   │   ├── clue_map.json         # Physics clues → theory board updates
+│   │   ├── corrections.json      # Clothing, posture, footwear & camera offsets
 │   │   ├── limits.json           # Constants & densities with sources
 │   │   ├── objects.md            # Typical reference sizes & tolerances
-│   │   └── physics-examples.md   # Worked physics subcommand examples
+│   │   ├── physics-examples.md   # Worked physics subcommand examples
+│   │   └── theories.json         # Rival explanation templates (no intent theories)
 │   ├── scripts/
 │   │   ├── bench.py              # Benchmark runner & regression comparator
 │   │   ├── card.py               # Evidence card PNG generator
@@ -253,13 +288,28 @@ shanefaux-framework/
 │   │   ├── physics.py            # projectile, collision, buoyancy, units, check
 │   │   ├── rectify.py            # Homography planar perspective correction
 │   │   ├── setup_models.py       # Pinned Apache-2.0 model downloader + models.lock
-│   │   └── video.py              # info, sharp, extract, track, motion
+│   │   ├── video.py              # info, sharp, extract, track, motion
+│   │   └── investigate/          # Pack 8 & 9 investigator mode (14 .py files)
+│   │       ├── __init__.py
+│   │       ├── blind.py          # Salted seal, lock, reveal
+│   │       ├── blind_check.py    # Leak checker, caption masking, role status
+│   │       ├── budget.py         # Error budget engine
+│   │       ├── checklist.py      # Visibility checklist corrections
+│   │       ├── clues.py          # shadows, reflections, pendulum, apply
+│   │       ├── common.py         # Shared hashing & append-only helpers
+│   │       ├── experiment.py     # Safe design & 3+ trial recorder
+│   │       ├── report.py         # case.md report & 60/90/180s script
+│   │       ├── run.py            # Pipeline orchestrator status tracker
+│   │       ├── suspects.py       # Sensitivity rank & flip-point analysis
+│   │       ├── theories.py       # Rival explanations board
+│   │       ├── theory_tests.py   # Diagnostic rival-theory tests
+│   │       └── witnesses.py      # Witness planning & conflict comparison
 │   ├── bench/
 │   │   ├── README.md             # How to add a real photo case
 │   │   ├── cases/                # 53 synthetic cases (48 depth + 5 physics)
 │   │   └── results/              # Saved timestamped benchmark results
-│   └── tests/                    # 54 pytest tests (+1 optional slow test)
-├── docs/prompts/packs/           # Original implementation packs (00–07)
+│   └── tests/                    # 25 test files — 96 passed (+1 optional slow test)
+├── docs/prompts/packs/           # Implementation packs (00–07, 8.0–9, 10.0–10.6)
 └── LICENSE                       # MIT License
 ```
 

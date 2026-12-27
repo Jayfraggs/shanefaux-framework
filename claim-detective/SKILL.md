@@ -40,6 +40,13 @@ For clips where timing, speed, or motion matters:
 - `detect.py depth` checks distance differences to warn against `plane`; it never outputs the target height.
 - Segment only what the user clicks: no face recognition, identification, batch processing of people, or body analysis of minors.
 
+## Physics claims
+1. Pick the simplest model (`projectile`, `collision`, `buoyancy`, `units`, `check`).
+2. Explicitly list what the model ignores (drag, spin, surface tension, dynamic lift, deformation, air currents).
+3. Run `scripts/physics.py` with explicit `value+-uncertainty unit` inputs (never bare numbers).
+4. Have the skeptic change the biggest assumption (e.g., turn on `--drag`, vary `e` or envelope mass) and show whether the verdict survives.
+5. A violated model means "inconsistent with these assumptions" — never automatically "fake"; exceeding a record is "extraordinary", not impossible.
+
 ## Commands
 Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pixels, `--tol` is reference size uncertainty (fraction).
 
@@ -51,6 +58,11 @@ Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pix
     detect.py segment --image p.jpg --point x,y --out prop.json --preview prop.png
     detect.py depth --image p.jpg --points "x1,y1 x2,y2" --focal-px 1000 --out depth.json --preview depth.png
     detect.py confirm prop.json --set base=x,y --out confirmed.json
+    physics.py projectile --speed "20+-0.5 m/s" --angle "45+-1 deg" --height "0+-0 m" --solve range --json
+    physics.py collision --m1 "2+-0 kg" --u1 "3+-0 m/s" --m2 "1+-0 kg" --u2 "0+-0 m/s" --e "1+-0 dimensionless" --json
+    physics.py buoyancy --mass "6+-0 kg" --volume "0.01+-0 m^3" --fluid water --json
+    physics.py units "100 km/h" --to "m/s" --json
+    physics.py check --quantity g --value "9.8+-0.1 m/s^2" --json
     video.py info clip.mp4 --json
     video.py track clip.mp4 --start-frame 0 --end-frame 30 --point 320,120 --out track.csv
     video.py motion track.csv --scale-ref-px 100 --scale-ref-len 1.0 --fit fall --json > result.json

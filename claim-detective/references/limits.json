@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "note": "Physical constants and standard material densities only. Add human or vehicle records only with a verifiable URL source; exceeding a reference value is flagged 'extraordinary', never 'impossible'.",
+  "limits": [
+    {
+      "id": "g",
+      "quantity": "Standard gravity (Earth surface)",
+      "value": 9.80665,
+      "unit": "m/s^2",
+      "conditions": "Conventional standard acceleration of free fall at sea level (CGPM 1901)",
+      "source": "https://www.bipm.org/en/publications/si-brochure",
+      "date": "2019-05-20"
+    },
+    {
+      "id": "density_air",
+      "quantity": "Dry air density",
+      "value": 1.225,
+      "unit": "kg/m^3",
+      "conditions": "ISA sea level, 15 C, 101325 Pa",
+      "source": "https://en.wikipedia.org/wiki/International_Standard_Atmosphere",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "density_helium",
+      "quantity": "Helium gas density",
+      "value": 0.169,
+      "unit": "kg/m^3",
+      "conditions": "Approximate density at ~15 C, sea level (101325 Pa)",
+      "source": "https://www.engineeringtoolbox.com/gas-density-d_158.html",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "density_water",
+      "quantity": "Freshwater density",
+      "value": 1000.0,
+      "unit": "kg/m^3",
+      "conditions": "Pure liquid water near 4 C, 1 atm (approx. 999.1 kg/m^3 at 15 C)",
+      "source": "https://www.bipm.org/en/publications/si-brochure",
+      "date": "2019-05-20"
+    },
+    {
+      "id": "density_seawater",
+      "quantity": "Seawater density",
+      "value": 1025.0,
+      "unit": "kg/m^3",
+      "conditions": "Typical surface ocean water, salinity ~35 PSU, ~15 C",
+      "source": "https://www.engineeringtoolbox.com/sea-water-properties-d_840.html",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "density_oak_wood",
+      "quantity": "Seasoned oak wood density (typical)",
+      "value": 750.0,
+      "unit": "kg/m^3",
+      "conditions": "Dry/seasoned hardwood; varies roughly 600-900 kg/m^3 by species and moisture",
+      "source": "https://www.engineeringtoolbox.com/wood-density-d_40.html",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "density_aluminum",
+      "quantity": "Aluminum density",
+      "value": 2700.0,
+      "unit": "kg/m^3",
+      "conditions": "Pure aluminum / common alloys at ~20 C",
+      "source": "https://www.engineeringtoolbox.com/metal-alloys-densities-d_50.html",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "density_steel",
+      "quantity": "Carbon steel density",
+      "value": 7850.0,
+      "unit": "kg/m^3",
+      "conditions": "Typical structural/carbon steel at ~20 C",
+      "source": "https://www.engineeringtoolbox.com/metal-alloys-densities-d_50.html",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "density_gold",
+      "quantity": "Gold density",
+      "value": 19300.0,
+      "unit": "kg/m^3",
+      "conditions": "Pure solid gold at ~20 C",
+      "source": "https://www.engineeringtoolbox.com/metal-alloys-densities-d_50.html",
+      "date": "2026-12-26"
+    }
+  ]
+}

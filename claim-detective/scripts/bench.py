@@ -13,6 +13,7 @@ DEFAULT_CASES_DIR = BASE_DIR / "bench" / "cases"
 DEFAULT_RESULTS_DIR = BASE_DIR / "bench" / "results"
 DEFAULT_MEASURE = BASE_DIR / "scripts" / "measure.py"
 DEFAULT_RECTIFY = BASE_DIR / "scripts" / "rectify.py"
+DEFAULT_PHYSICS = BASE_DIR / "scripts" / "physics.py"
 
 
 def fmt_point(pt):
@@ -36,6 +37,24 @@ def resolve_case_image(image_field, cases_dir):
 def build_command(measure_script, case, cases_dir=None):
     method = case["method"]
     args = case["args"]
+    if method in ("projectile", "collision", "buoyancy"):
+        physics_script = Path(measure_script).with_name("physics.py")
+        if not physics_script.is_file():
+            physics_script = DEFAULT_PHYSICS
+        cmd = [sys.executable, str(physics_script), method, "--json"]
+        if "claim" in case and case["claim"] is not None:
+            cmd.append(f"--claim={case['claim']}")
+        for k, v in args.items():
+            if v is None:
+                continue
+            flag = "--" + k.replace("_", "-")
+            if isinstance(v, bool):
+                if v:
+                    cmd.append(flag)
+            else:
+                cmd.append(f"{flag}={v}")
+        return cmd
+
     if method == "homography":
         rectify_script = Path(measure_script).with_name("rectify.py")
         if not rectify_script.is_file():

@@ -1,0 +1,21 @@
+{
+  "id": "phys-collision-elastic-03",
+  "method": "collision",
+  "args": {
+    "m1": "2+-0 kg",
+    "u1": "3+-0 m/s",
+    "m2": "1+-0 kg",
+    "u2": "0+-0 m/s",
+    "e": "1+-0 dimensionless"
+  },
+  "truth": 4.0,
+  "claim": 4.0,
+  "expected_verdict": "TRUE",
+  "unit": "m/s",
+  "tags": [
+    "synthetic",
+    "physics",
+    "collision"
+  ],
+  "source": "1D elastic collision v2=4 m/s"
+}

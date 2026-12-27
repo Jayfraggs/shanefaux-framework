@@ -1,0 +1,20 @@
+{
+  "id": "phys-projectile-range-01",
+  "method": "projectile",
+  "args": {
+    "speed": "20+-0.2 m/s",
+    "angle": "45+-0.5 deg",
+    "height": "0+-0 m",
+    "solve": "range"
+  },
+  "truth": 40.7886,
+  "claim": 40.8,
+  "expected_verdict": "TRUE",
+  "unit": "m",
+  "tags": [
+    "synthetic",
+    "physics",
+    "projectile"
+  ],
+  "source": "analytical vacuum projectile formula"
+}

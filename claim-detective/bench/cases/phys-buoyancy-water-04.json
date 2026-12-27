@@ -1,0 +1,19 @@
+{
+  "id": "phys-buoyancy-water-04",
+  "method": "buoyancy",
+  "args": {
+    "mass": "6+-0 kg",
+    "volume": "0.01+-0 m^3",
+    "fluid": "water"
+  },
+  "truth": 0.6,
+  "claim": 0.6,
+  "expected_verdict": "TRUE",
+  "unit": "fraction",
+  "tags": [
+    "synthetic",
+    "physics",
+    "buoyancy"
+  ],
+  "source": "Archimedes principle submerged fraction"
+}

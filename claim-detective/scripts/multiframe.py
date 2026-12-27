@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import random
+import statistics
 import sys
 from pathlib import Path
 
@@ -349,6 +351,302 @@ def cmd_confirm(a: argparse.Namespace) -> None:
         print(f"Updated {out_path}")
 
 
+def _pearson_r(xs: list[float], ys: list[float]) -> float | None:
+    if len(xs) < 3 or len(xs) != len(ys):
+        return None
+    mx = statistics.mean(xs)
+    my = statistics.mean(ys)
+    num = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    dx = math.sqrt(sum((x - mx) ** 2 for x in xs))
+    dy = math.sqrt(sum((y - my) ** 2 for y in ys))
+    if dx < 1e-12 or dy < 1e-12:
+        return None
+    return num / (dx * dy)
+
+
+def _render_timeline_plot(per_frame: list[dict], low: float, high: float, out_path: Path, unit: str = "") -> Path:
+    from PIL import Image, ImageDraw
+
+    w, h = 680, 360
+    left, right, top, bottom = 70, 30, 40, 55
+    pw, ph = w - left - right, h - top - bottom
+    im = Image.new("RGB", (w, h), (17, 19, 24))
+    d = ImageDraw.Draw(im)
+    d.text((left, 14), f"Multi-frame estimate over time ({unit})".strip(), fill=(241, 245, 249))
+
+    if not per_frame:
+        d.text((left + 20, top + 60), "No usable frames.", fill=(148, 163, 184))
+        im.save(out_path, format="PNG")
+        return out_path
+
+    ts = [float(r["timestamp"]) for r in per_frame]
+    ys = [float(r["estimate"]) for r in per_frame]
+    t_min, t_max = min(ts), max(ts)
+    if t_max <= t_min:
+        t_max = t_min + 1.0
+    y_lo = min(min(ys), low)
+    y_hi = max(max(ys), high)
+    pad = max(1e-6, (y_hi - y_lo) * 0.15)
+    y_lo -= pad
+    y_hi += pad
+
+    def to_xy(t_val: float, y_val: float) -> tuple[float, float]:
+        px = left + (t_val - t_min) / (t_max - t_min) * pw
+        py = top + ph - (y_val - y_lo) / (y_hi - y_lo) * ph
+        return (px, py)
+
+    # Shaded 95% band
+    _, py_hi = to_xy(t_min, high)
+    _, py_lo = to_xy(t_min, low)
+    d.rectangle([(left, py_hi), (left + pw, py_lo)], fill=(30, 58, 70))
+    d.rectangle([(left, top), (left + pw, top + ph)], outline=(100, 116, 139), width=1)
+
+    pts = [to_xy(t_val, y_val) for t_val, y_val in zip(ts, ys)]
+    if len(pts) >= 2:
+        d.line(pts, fill=(0, 229, 255), width=2)
+    for px, py in pts:
+        d.ellipse([(px - 4, py - 4), (px + 4, py + 4)], fill=(255, 214, 0))
+
+    d.text((left, h - 28), f"t: {t_min:.2f}s .. {t_max:.2f}s", fill=(148, 163, 184))
+    d.text((8, py_hi - 6), f"{high:.2f}", fill=(148, 163, 184))
+    d.text((8, py_lo - 6), f"{low:.2f}", fill=(148, 163, 184))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(out_path, format="PNG")
+    return out_path
+
+
+def aggregate_multiframe(
+    manifest: dict,
+    *,
+    method: str = "depth",
+    ref: float,
+    horizon: float | None = None,
+    horizon_l: tuple[float, float, float] | None = None,
+    vertical_vp: tuple[float, float, float] | None = None,
+    err_px: float = 3.0,
+    tol: float = 0.02,
+    horizon_err: float = 10.0,
+    footwear_low: float = 0.0,
+    footwear_high: float = 0.0,
+    hair_low: float = 0.0,
+    hair_high: float = 0.0,
+    claim: float | None = None,
+    unit: str = "m",
+    runs: int = 1000,
+    seed: int = 1,
+) -> dict:
+    """Combine confirmed, upright frames using shared-error Monte Carlo (never shrinks by sqrt(n))."""
+    scripts_dir = Path(__file__).resolve().parent
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    import measure as m
+
+    if method not in ("depth", "plane", "tilted"):
+        raise ValueError(f"Unsupported method {method!r}")
+    if method == "depth" and horizon is None:
+        raise ValueError("method='depth' requires horizon")
+    if method == "tilted" and (horizon_l is None or vertical_vp is None):
+        raise ValueError("method='tilted' requires horizon_l and vertical_vp")
+
+    all_frames = manifest.get("frames", [])
+    warnings: list[str] = []
+    excluded: list[dict] = []
+    usable: list[dict] = []
+    any_unconfirmed = False
+
+    for fr in all_frames:
+        fid = fr.get("frame")
+        if fr.get("dropped"):
+            excluded.append({"frame": fid, "reason": "dropped"})
+            continue
+        pose = str(fr.get("pose", "unknown")).strip().lower()
+        if pose in ("bent", "mid-stride", "turning"):
+            excluded.append({"frame": fid, "reason": f"non-upright pose ({pose})"})
+            continue
+        pts = fr.get("points") or {}
+        if not all(k in pts for k in ("top", "base", "ref_top", "ref_base")):
+            excluded.append({"frame": fid, "reason": "missing required points (top, base, ref_top, ref_base)"})
+            continue
+        if not fr.get("confirmed", False):
+            any_unconfirmed = True
+            excluded.append({"frame": fid, "reason": "unconfirmed"})
+            continue
+        usable.append(fr)
+
+    if not usable:
+        raise ValueError("No confirmed, upright frames with complete points available")
+
+    fallback_single = False
+    if len(usable) < 3:
+        fallback_single = True
+        best = max(usable, key=lambda r: float(r.get("sharpness", 0.0)))
+        warnings.append("fewer than 3 usable frames: falling back to single-frame")
+        active = [best]
+    else:
+        active = usable
+
+    def eval_one(fr: dict, ref_s: float, horizon_s: float | None, shared_offset: float, jit_fn) -> float:
+        pts = fr["points"]
+        rt = jit_fn(pts["ref_top"])
+        rb = jit_fn(pts["ref_base"])
+        t = jit_fn(pts["top"])
+        b = jit_fn(pts["base"])
+        if method == "plane":
+            val = m.plane(ref_s, rt, rb, t, b)
+        elif method == "depth":
+            val = m.depth(ref_s, rt, rb, t, b, horizon_s)
+        else:
+            val = m.tilted(ref_s, rt, rb, t, b, horizon_l, vertical_vp)
+        return val - shared_offset
+
+    # Deterministic per-frame estimates (no noise) for timeline, spread, and trend checks
+    per_frame: list[dict] = []
+    for fr in active:
+        est_f = eval_one(fr, ref, horizon, 0.0, lambda p: (float(p[0]), float(p[1])))
+        per_frame.append(
+            {
+                "frame": fr.get("frame"),
+                "timestamp": float(fr.get("timestamp", 0.0)),
+                "pose": fr.get("pose", "unknown"),
+                "estimate": float(est_f),
+                "base_x": float(fr["points"]["base"][0]),
+                "base_y": float(fr["points"]["base"][1]),
+            }
+        )
+
+    rng = random.Random(seed)
+    run_medians: list[float] = []
+
+    def jit_pt(p):
+        return (rng.gauss(float(p[0]), err_px), rng.gauss(float(p[1]), err_px))
+
+    for _ in range(runs):
+        # Shared errors drawn ONCE per MC run and applied to EVERY frame
+        ref_s = ref * (1.0 + rng.uniform(-tol, tol))
+        h_s = rng.gauss(horizon, horizon_err) if method == "depth" else None
+        fw_off = rng.uniform(footwear_low, footwear_high)
+        hair_off = rng.uniform(hair_low, hair_high)
+        shared_off = fw_off + hair_off
+
+        vals = []
+        for fr in active:
+            try:
+                v = eval_one(fr, ref_s, h_s, shared_off, jit_pt)
+                if math.isfinite(v):
+                    vals.append(v)
+            except (ValueError, ZeroDivisionError):
+                pass
+        if len(vals) == len(active):
+            run_medians.append(statistics.median(vals))
+
+    if len(run_medians) < runs * 0.95:
+        raise ValueError(f"Unstable multi-frame geometry: only {len(run_medians)}/{runs} MC runs succeeded")
+
+    run_medians.sort()
+
+    def q(prob: float) -> float:
+        return run_medians[min(len(run_medians) - 1, int(len(run_medians) * prob))]
+
+    lo, mid, hi = q(0.025), q(0.5), q(0.975)
+
+    # Frame-to-frame spread reported separately from shared-error interval
+    frame_ests = [r["estimate"] for r in per_frame]
+    frame_spread = {
+        "min": min(frame_ests),
+        "max": max(frame_ests),
+        "range": max(frame_ests) - min(frame_ests),
+        "std": statistics.pstdev(frame_ests) if len(frame_ests) > 1 else 0.0,
+    }
+
+    # Trend check with screen position (base_x) and distance proxy (base_y)
+    trend = {"r_base_x": None, "r_base_y": None, "flagged": False}
+    if len(per_frame) >= 3 and mid != 0:
+        rel_span = frame_spread["range"] / abs(mid)
+        rx = _pearson_r([r["base_x"] for r in per_frame], frame_ests)
+        ry = _pearson_r([r["base_y"] for r in per_frame], frame_ests)
+        trend["r_base_x"] = rx
+        trend["r_base_y"] = ry
+        if rel_span > 0.02 and ((rx is not None and abs(rx) >= 0.6) or (ry is not None and abs(ry) >= 0.6)):
+            trend["flagged"] = True
+            warnings.append(
+                "estimate trends with distance or screen position (possible camera or horizon error; not averaged away)"
+            )
+
+    point_sources = {"frames": "auto"} if any_unconfirmed and fallback_single else None
+    res = m.build_result(
+        f"multiframe-{method}",
+        lo,
+        mid,
+        hi,
+        unit,
+        claim,
+        assumptions=[
+            "frames share reference size, camera, and footwear (shared errors drawn once per MC run; never shrunk by sqrt(n))",
+            "headline uses confirmed upright frames only",
+        ],
+        warnings=warnings,
+        extra={
+            "single_frame_fallback": fallback_single,
+            "usable_frame_count": len(usable),
+            "active_frame_count": len(active),
+            "excluded_frames": excluded,
+            "per_frame": per_frame,
+            "frame_spread": frame_spread,
+            "trend": trend,
+            "intervals": {
+                "50": [float(q(0.25)), float(q(0.75))],
+                "80": [float(q(0.10)), float(q(0.90))],
+                "95": [float(lo), float(hi)],
+            },
+        },
+        point_sources=point_sources,
+    )
+    return res
+
+
+def cmd_measure(a: argparse.Namespace) -> None:
+    p = Path(a.frames_json)
+    if not p.is_file():
+        print(f"frames.json not found: {p}", file=sys.stderr)
+        raise SystemExit(2)
+    try:
+        manifest = json.loads(p.read_text(encoding="utf-8"))
+        hl = tuple(float(v) for v in a.horizon_line.split(",")) if a.horizon_line else None
+        vvp = tuple(float(v) for v in a.vertical_vp.split(",")) if a.vertical_vp else None
+        res = aggregate_multiframe(
+            manifest,
+            method=a.method,
+            ref=a.ref,
+            horizon=a.horizon,
+            horizon_l=hl,
+            vertical_vp=vvp,
+            err_px=a.err,
+            tol=a.tol,
+            horizon_err=a.horizon_err,
+            claim=a.claim,
+            unit=a.unit,
+            runs=a.runs,
+            seed=a.seed,
+        )
+        if a.plot:
+            _render_timeline_plot(res["per_frame"], res["low"], res["high"], Path(a.plot), unit=a.unit)
+            res["plot"] = str(a.plot)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(f"Multiframe measure failed: {exc}", file=sys.stderr)
+        raise SystemExit(2)
+
+    if a.json:
+        print(json.dumps(res, indent=2))
+    else:
+        print(
+            f"estimate {res['estimate']:.3f} {res['unit']}  "
+            f"95% range {res['low']:.3f} to {res['high']:.3f}  "
+            f"(usable={res['usable_frame_count']}, spread={res['frame_spread']['range']:.3f})"
+        )
+        for wmsg in res["warnings"]:
+            print(f"warning: {wmsg}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Multi-frame selection, tracking, and aggregation.")
     s = p.add_subparsers(dest="cmd", required=True)
@@ -381,11 +679,30 @@ def main() -> None:
     cf.add_argument("--out")
     cf.add_argument("--json", action="store_true")
 
+    ms = s.add_parser("measure", help="Aggregate confirmed upright frames with shared-error Monte Carlo.")
+    ms.add_argument("frames_json")
+    ms.add_argument("--method", choices=("depth", "plane", "tilted"), default="depth")
+    ms.add_argument("--ref", type=float, required=True)
+    ms.add_argument("--horizon", type=float)
+    ms.add_argument("--horizon-line")
+    ms.add_argument("--vertical-vp")
+    ms.add_argument("--err", type=float, default=3.0)
+    ms.add_argument("--tol", type=float, default=0.02)
+    ms.add_argument("--horizon-err", type=float, default=10.0)
+    ms.add_argument("--claim", type=float)
+    ms.add_argument("--unit", default="m")
+    ms.add_argument("--runs", type=int, default=1000)
+    ms.add_argument("--seed", type=int, default=1)
+    ms.add_argument("--plot", help="Optional PNG path to plot estimate over time.")
+    ms.add_argument("--json", action="store_true")
+
     a = p.parse_args()
     if a.cmd == "select":
         cmd_select(a)
-    else:
+    elif a.cmd == "confirm":
         cmd_confirm(a)
+    else:
+        cmd_measure(a)
 
 
 if __name__ == "__main__":

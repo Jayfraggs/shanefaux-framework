@@ -90,3 +90,128 @@ def test_select_rejects_blur_duplicate_occlusion_and_cutoff(tmp_path):
         assert fr["confirmed"] is False
         assert fr["pose"] == "unknown"
         assert all(v == "auto" for v in fr["point_sources"].values())
+
+
+def test_shared_reference_error_does_not_shrink_with_100_frames():
+    sys.path.insert(0, str(SCRIPTS))
+    import multiframe
+
+    def frame(i):
+        return {
+            "frame": i,
+            "timestamp": i * 0.1,
+            "sharpness": 100.0,
+            "confirmed": True,
+            "dropped": False,
+            "pose": "standing",
+            "points": {"ref_top": [100, 100], "ref_base": [100, 500], "top": [300, 140], "base": [300, 500]},
+        }
+
+    r1 = multiframe.aggregate_multiframe(
+        {"frames": [frame(0)]}, method="plane", ref=2.0, err_px=0.0, tol=0.05, runs=1000, seed=1
+    )
+    r100 = multiframe.aggregate_multiframe(
+        {"frames": [frame(i) for i in range(100)]}, method="plane", ref=2.0, err_px=0.0, tol=0.05, runs=1000, seed=1
+    )
+    w1 = r1["high"] - r1["low"]
+    w100 = r100["high"] - r100["low"]
+    assert w100 >= 0.95 * w1
+    assert r1["single_frame_fallback"] is True
+    assert r100["single_frame_fallback"] is False
+
+
+def test_wrong_horizon_triggers_trend_warning_and_bent_excluded(tmp_path):
+    sys.path.insert(0, str(SCRIPTS))
+    import multiframe
+
+    f, cam_h, true_h, true_horizon = 1000.0, 1.5, 1.8, 400.0
+    ref_h, ref_z = 2.0, 3.0
+
+    def proj(x, y, z):
+        return [500.0 + f * x / z, true_horizon + f * (cam_h - y) / z]
+
+    frames = []
+    for idx, z in enumerate((3.0, 4.5, 6.0, 8.0, 10.0)):
+        frames.append(
+            {
+                "frame": idx,
+                "timestamp": idx * 0.2,
+                "sharpness": 100.0,
+                "confirmed": True,
+                "dropped": False,
+                "pose": "standing",
+                "points": {
+                    "ref_top": proj(-0.8, ref_h, ref_z),
+                    "ref_base": proj(-0.8, 0.0, ref_z),
+                    "top": proj(0.8, true_h, z),
+                    "base": proj(0.8, 0.0, z),
+                },
+            }
+        )
+    # Add a bent frame whose apparent height is wildly lower; must be excluded from headline
+    frames.append(
+        {
+            "frame": 99,
+            "timestamp": 2.0,
+            "sharpness": 100.0,
+            "confirmed": True,
+            "dropped": False,
+            "pose": "bent",
+            "points": {
+                "ref_top": proj(-0.8, ref_h, ref_z),
+                "ref_base": proj(-0.8, 0.0, ref_z),
+                "top": proj(0.8, 1.0, 5.0),
+                "base": proj(0.8, 0.0, 5.0),
+            },
+        }
+    )
+
+    res = multiframe.aggregate_multiframe(
+        {"frames": frames},
+        method="depth",
+        ref=ref_h,
+        horizon=true_horizon - 35.0,  # wrong horizon
+        err_px=0.5,
+        tol=0.01,
+        horizon_err=2.0,
+        runs=400,
+        seed=1,
+    )
+    assert res["trend"]["flagged"] is True
+    assert any("trends" in w.lower() for w in res["warnings"])
+    assert res["usable_frame_count"] == 5
+    assert any(e["frame"] == 99 and "bent" in e["reason"] for e in res["excluded_frames"])
+
+    # Verify CLI timeline PNG plot creation
+    fjson = tmp_path / "frames.json"
+    fjson.write_text(json.dumps({"frames": frames}), encoding="utf-8")
+    plot_png = tmp_path / "timeline.png"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "multiframe.py"),
+            "measure",
+            str(fjson),
+            "--method",
+            "depth",
+            "--ref",
+            str(ref_h),
+            "--horizon",
+            str(true_horizon),
+            "--err",
+            "0.5",
+            "--tol",
+            "0.01",
+            "--runs",
+            "200",
+            "--plot",
+            str(plot_png),
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    out = json.loads(proc.stdout)
+    assert plot_png.is_file() and plot_png.stat().st_size > 100
+    assert abs(out["estimate"] - true_h) < 0.05

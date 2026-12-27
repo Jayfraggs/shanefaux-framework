@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "note": "Default rival explanations for claim-detective. Theories about a person's intent are not allowed.",
+  "theories": [
+    {
+      "id": "real_as_claimed",
+      "statement": "The event or dimension matches the stated claim within modeled error.",
+      "predicts": "Independent measurements and physics checks remain consistent with the claimed value.",
+      "counts_against": "Multiple independent witnesses or calibrated physics checks disagree beyond modeled uncertainty.",
+      "tests": ["plane", "depth", "homography", "physics"],
+      "needed_media": "Clear uncropped photo or real-time clip with visible reference and floor contact.",
+      "status": "untested"
+    },
+    {
+      "id": "honest_mistake",
+      "statement": "The stated number reflects an honest measurement, unit, or rounding mistake.",
+      "predicts": "Re-measuring with a verified reference or unit conversion produces a modest systematic shift.",
+      "counts_against": "Multiple clean references match the claim closely with no unit ambiguity.",
+      "tests": ["units", "witness-compare", "error-budget"],
+      "needed_media": "Same media plus stated source measurement unit/method.",
+      "status": "untested"
+    },
+    {
+      "id": "forced_perspective",
+      "statement": "Apparent size comes from different distances to the camera.",
+      "predicts": "Floor contact or depth map places the target and reference at different distances matching the required ratio.",
+      "counts_against": "Verified contact on the same ground plane or measured depth ratio cannot produce the claimed difference.",
+      "tests": ["depth-check", "forced-perspective"],
+      "needed_media": "Side-angle frame or visible floor lines connecting both bases.",
+      "status": "untested"
+    },
+    {
+      "id": "lens_camera_angle",
+      "statement": "Wide-angle lens distortion, edge stretching, or camera tilt skews the apparent size.",
+      "predicts": "EXIF shows short focal length, verticals converge, or subject sits near the frame edge.",
+      "counts_against": "Normal focal length, level camera, straight lines, and central framing.",
+      "tests": ["forensics", "rectify", "checklist"],
+      "needed_media": "Original uncropped photo with visible straight edges.",
+      "status": "untested"
+    },
+    {
+      "id": "playback_speed_changed",
+      "statement": "Clip playback speed differs from real time (slow motion or speed-up).",
+      "predicts": "Free-fall acceleration differs from 9.80665 m/s^2 by factor k^2 consistently across independent clocks.",
+      "counts_against": "Independent pendulum, gravity, or known-rate clock matches real time.",
+      "tests": ["playback-speed", "pendulum"],
+      "needed_media": "Original clip with per-frame timestamps and a falling/swinging object.",
+      "status": "untested"
+    },
+    {
+      "id": "hidden_support",
+      "statement": "An unseen support, wire, ramp, or brace alters the object's motion.",
+      "predicts": "Airborne center-of-mass trajectory departs from ballistic gravity beyond tracking uncertainty.",
+      "counts_against": "Tracked airborne path follows constant g smoothly with no unmodeled impulse.",
+      "tests": ["hidden-support", "projectile"],
+      "needed_media": "High-frame-rate stationary clip showing full airborne arc.",
+      "status": "untested"
+    },
+    {
+      "id": "cut_or_composite",
+      "statement": "The clip or image contains a splice, jump cut, or composite.",
+      "predicts": "Frame-difference spikes, static-background jumps, or inconsistent shadows/reflections appear.",
+      "counts_against": "Continuous background, consistent lighting/shadows, and no unexplained discontinuities (still weak evidence alone).",
+      "tests": ["cut-composite", "shadows", "reflections"],
+      "needed_media": "Uncompressed or lowest-recompression copy available.",
+      "status": "untested"
+    },
+    {
+      "id": "staged_prop",
+      "statement": "A scaled, lightweight, or modified prop stands in for the claimed object.",
+      "predicts": "Mass/density/collision/buoyancy checks disagree with the claimed material while remaining physically consistent.",
+      "counts_against": "Independent scale, shadow, and motion/collision checks match the claimed material.",
+      "tests": ["buoyancy", "collision", "check"],
+      "needed_media": "Interaction video or close-up showing texture, shadow, and contact behavior.",
+      "status": "untested"
+    }
+  ]
+}

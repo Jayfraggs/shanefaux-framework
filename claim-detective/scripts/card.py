@@ -285,6 +285,45 @@ def draw_overlays(draw, result, tf, w):
             else:
                 warnings.append("horizon lies outside the photo frame")
 
+    # Fitted vanishing-point lines and tilted horizon (tilted)
+    if method == "tilted":
+        for key, color in (("x_lines", (255, 140, 0)), ("y_lines", (56, 189, 248))):
+            for seg in result.get(key) or []:
+                if isinstance(seg, (list, tuple)) and len(seg) == 2:
+                    p1 = map_point(seg[0], tf)
+                    p2 = map_point(seg[1], tf)
+                    draw.line([p1, p2], fill=color, width=max(1, line_w - 1))
+        hl = result.get("horizon_line")
+        if isinstance(hl, (list, tuple)) and len(hl) == 3:
+            la, lb, lc = float(hl[0]), float(hl[1]), float(hl[2])
+            if abs(lb) > 1e-9:
+                x0_img, x1_img = 0.0, float(tf["draw_w"]) / float(tf["scale"])
+                y0_img = -(la * x0_img + lc) / lb
+                y1_img = -(la * x1_img + lc) / lb
+                hp1 = map_point((x0_img, y0_img), tf)
+                hp2 = map_point((x1_img, y1_img), tf)
+                draw_dashed_line(
+                    draw,
+                    hp1[0],
+                    hp1[1],
+                    hp2[0],
+                    hp2[1],
+                    WHITE,
+                    dash=max(8, int(w * 0.014)),
+                    gap=max(6, int(w * 0.01)),
+                    width=max(1, line_w - 1),
+                )
+                h_rect = draw_tag(
+                    draw,
+                    "fitted horizon",
+                    img_x0 + 8,
+                    max(img_y0 + 8, min(img_y1 - 30, (hp1[1] + hp2[1]) / 2.0 - line_height(draw, label_font) - 10)),
+                    label_font,
+                    WHITE,
+                    bounds,
+                )
+                placed_rects.append(h_rect)
+
     # Reference quad (homography)
     corners = result.get("corners")
     if isinstance(corners, list) and len(corners) == 4:

@@ -18,6 +18,7 @@ Style: an internet detective who makes the viewer think. Curious, quick, playful
 ## Choosing the method
 - Target and reference side by side at the same distance: `plane`
 - Different distances on flat ground, horizon findable, camera roughly level: `depth`
+- Different distances on flat ground, **tilted/rolled camera with 2+ lines in each perpendicular horizontal direction**: `camera.py solve` + `measure.py tilted` (cross-check focal length with EXIF when present; warn if >20% off; otherwise fall back to `depth` and state why)
 - Flat surface photographed at an angle with a known rectangle ON that same plane: `rectify.py` (`homography`)
 - Falling object: `fall`
 - None fits: say CAN'T TELL and name the photo that would settle it.

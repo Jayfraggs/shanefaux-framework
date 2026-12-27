@@ -271,6 +271,84 @@ def check_collision_clue(m1_range, m2_range, u1, u2, v1, v2, facing_camera=True,
     }
 
 
+DEFAULT_CLUE_MAP = SCRIPTS_DIR.parent / "references" / "clue_map.json"
+
+
+def apply_clues_to_board(case_dir, clue_results, clue_map_path=DEFAULT_CLUE_MAP):
+    """Apply clue results to cases/<id>/theories.json under Pack 8.5c rules."""
+    from investigate import theories as th
+
+    cmap = read_json(clue_map_path)["mappings"]
+    case_p = Path(case_dir)
+    if not (case_p / "theories.json").is_file():
+        th.init_board(case_p)
+
+    # Tally independent clue votes per theory.
+    votes = {}  # tid -> {"supports": [clue_id], "weakens": [clue_id]}
+    skipped = []
+    for i, clue in enumerate(clue_results):
+        method = clue.get("method")
+        status = clue.get("status")
+        if status == "not testable":
+            skipped.append(method)
+            continue
+        entry = cmap.get(method, {}).get(status)
+        if not entry:
+            continue
+        cid = clue.get("id") or f"{method}#{i + 1}"
+        for tid in entry.get("supports", []):
+            votes.setdefault(tid, {"supports": [], "weakens": []})["supports"].append(cid)
+        for tid in entry.get("weakens", []):
+            votes.setdefault(tid, {"supports": [], "weakens": []})["weakens"].append(cid)
+
+    updates = []
+    disputed_ids = []
+    for tid, v in votes.items():
+        sup_n = len(set(v["supports"]))
+        wk_n = len(set(v["weakens"]))
+        if sup_n > 0 and wk_n > 0:
+            # Conflicting clues leave theory live and marked disputed.
+            disputed_ids.append(tid)
+            res = th.update_theory(
+                case_p, tid, "weakened",
+                observation=f"conflicting clues: supports={v['supports']} weakens={v['weakens']}",
+                disputed=True,
+            )
+            updates.append(res["theory"])
+        elif wk_n >= 2:
+            # Two independent clues may rule out a theory.
+            res = th.update_theory(
+                case_p, tid, "ruled_out",
+                observation=f"two independent clues weaken theory: {v['weakens']}",
+                falsifiable=True,
+            )
+            updates.append(res["theory"])
+        elif wk_n == 1:
+            res = th.update_theory(
+                case_p, tid, "weakened",
+                observation=f"single clue weakens theory: {v['weakens']}",
+            )
+            updates.append(res["theory"])
+        elif sup_n >= 1:
+            res = th.update_theory(
+                case_p, tid, "supported",
+                observation=f"clue(s) support theory: {v['supports']}",
+            )
+            updates.append(res["theory"])
+
+    return {
+        "schema": 1,
+        "method": "clue-apply",
+        "updated_theories": [u["id"] for u in updates],
+        "disputed": disputed_ids,
+        "skipped_not_testable": skipped,
+        "assumptions": [
+            "one clue can weaken a theory; ruling out requires a direct test or two independent clues",
+            "a consistent result does not prove footage is real",
+        ],
+    }
+
+
 def _load_pairs(path):
     data = read_json(path)
     raw = data.get("pairs", data) if isinstance(data, dict) else data
@@ -283,7 +361,7 @@ def _load_pairs(path):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Physics clues checker (shadows, reflections, pendulum, motion).")
+    p = argparse.ArgumentParser(description="Physics clues checker (shadows, reflections, pendulum, apply).")
     s = p.add_subparsers(dest="cmd", required=True)
     for name in ("shadows", "reflections"):
         sub = s.add_parser(name)
@@ -299,18 +377,28 @@ def main():
     ppend.add_argument("--out")
     ppend.add_argument("--json", action="store_true")
 
+    papp = s.add_parser("apply", help="Apply saved clue JSON results to a case's theory board.")
+    papp.add_argument("case_dir")
+    papp.add_argument("clues_json")
+    papp.add_argument("--map", default=str(DEFAULT_CLUE_MAP))
+    papp.add_argument("--json", action="store_true")
+
     a = p.parse_args()
     try:
         if a.cmd in ("shadows", "reflections"):
             pairs = _load_pairs(a.pairs_json)
             res = check_ray_convergence(pairs, kind=a.cmd, err_px=a.err)
-        else:
+        elif a.cmd == "pendulum":
             res = check_pendulum_clue(a.length, a.period, a.angle)
+        else:
+            raw = read_json(a.clues_json)
+            clist = raw.get("clues", raw) if isinstance(raw, dict) else raw
+            res = apply_clues_to_board(a.case_dir, clist, a.map)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         die(str(exc))
-    if a.out:
+    if getattr(a, "out", None):
         write_json(a.out, res)
-    print(json.dumps(res, indent=2) if a.json else res.get("verdict_text", res["status"]))
+    print(json.dumps(res, indent=2) if a.json else res.get("verdict_text", res.get("status", "ok")))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "note": "Maps physics clue results to rival theory effects. One clue can weaken; ruling out needs a direct test or two independent clues. 'not testable' changes nothing.",
+  "mappings": {
+    "clue-shadows": {
+      "inconsistent": {"supports": ["cut_or_composite"], "weakens": ["real_as_claimed"]},
+      "consistent": {"note": "consistent shadows do not prove footage is real", "weakens": []}
+    },
+    "clue-reflections": {
+      "inconsistent": {"supports": ["cut_or_composite"], "weakens": ["real_as_claimed"]},
+      "consistent": {"note": "consistent reflections do not prove footage is real", "weakens": []}
+    },
+    "clue-fall": {
+      "inconsistent": {"supports": ["playback_speed_changed", "hidden_support"], "weakens": ["real_as_claimed"]},
+      "consistent": {"weakens": ["hidden_support"]}
+    },
+    "clue-projectile": {
+      "inconsistent": {"supports": ["hidden_support", "playback_speed_changed"], "weakens": ["real_as_claimed"]},
+      "consistent": {"weakens": ["hidden_support"]}
+    },
+    "clue-pendulum": {
+      "inconsistent": {"supports": ["playback_speed_changed"], "weakens": ["real_as_claimed"]},
+      "consistent": {"weakens": ["playback_speed_changed"]}
+    },
+    "clue-collision": {
+      "inconsistent": {"supports": ["staged_prop", "hidden_support"], "weakens": ["real_as_claimed"]},
+      "consistent": {"weakens": []}
+    }
+  }
+}

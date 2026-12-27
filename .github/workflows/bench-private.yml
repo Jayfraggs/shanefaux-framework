@@ -1,0 +1,64 @@
+name: Bench (private real photos)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bench-private:
+    name: bench (private totals only)
+    runs-on: ubuntu-latest
+    environment: private-bench
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install core dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Clone private benchmark repo (read-only deploy key)
+        env:
+          BENCH_DEPLOY_KEY: ${{ secrets.BENCH_DEPLOY_KEY }}
+          BENCH_REPO: ${{ vars.BENCH_PRIVATE_REPO }}
+        run: |
+          if [ -z "$BENCH_DEPLOY_KEY" ] || [ -z "$BENCH_REPO" ]; then
+            echo "Private benchmark secret/variable not configured; skipping."
+            echo "Private benchmark not configured (set BENCH_DEPLOY_KEY secret and BENCH_PRIVATE_REPO variable)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          umask 077
+          KEY_FILE="$(mktemp)"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          printf '%s\n' "$BENCH_DEPLOY_KEY" > "$KEY_FILE"
+          export GIT_SSH_COMMAND="ssh -i $KEY_FILE -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR"
+          git clone --depth=1 --quiet "$BENCH_REPO" /tmp/private-bench >/dev/null 2>&1
+          echo "PRIVATE_BENCH_READY=true" >> "$GITHUB_ENV"
+
+      - name: Run private benchmark and print totals only
+        if: env.PRIVATE_BENCH_READY == 'true'
+        run: |
+          trap 'rm -rf /tmp/private-bench /tmp/private-results' EXIT
+          mkdir -p /tmp/private-results
+          # Suppress stdout/stderr so no image paths, filenames, or case IDs can enter public logs.
+          python3 claim-detective/scripts/bench.py run \
+            --cases-dir /tmp/private-bench/cases \
+            --results-dir /tmp/private-results \
+            --measure claim-detective/scripts/measure.py >/dev/null 2>&1
+          RESULT_JSON="$(ls -1 /tmp/private-results/*.json | tail -n 1)"
+          python3 claim-detective/scripts/bench.py summary "$RESULT_JSON" --label "Private real-photo totals" >> "$GITHUB_STEP_SUMMARY"
+          python3 claim-detective/scripts/bench.py summary "$RESULT_JSON" --label "Private real-photo totals"

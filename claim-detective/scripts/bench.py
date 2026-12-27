@@ -359,6 +359,31 @@ def cmd_compare(a):
     print("OK: no regression")
 
 
+def format_totals_summary(payload, label="Benchmark totals"):
+    """Render aggregate metrics only — never case IDs, paths, or per-case values."""
+    m = payload["summary"]["overall"]
+    lines = [
+        f"### {label}",
+        "",
+        "| Metric | Value |",
+        "| --- | ---: |",
+        f"| Cases | {m['count']} |",
+        f"| Succeeded | {m['succeeded']} |",
+        f"| Failed | {m['failed']} |",
+        f"| Median abs % error | {fmt_pct(m['median_abs_pct_error'])} |",
+        f"| Worst abs % error | {fmt_pct(m['worst_abs_pct_error'])} |",
+        f"| 95% coverage | {fmt_share(m['coverage'])} |",
+        f"| Verdict accuracy | {fmt_share(m['verdict_accuracy'])} |",
+        f"| False-confident | {m['false_confident']} |",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def cmd_summary(a):
+    data = load_result(a.result)
+    sys.stdout.write(format_totals_summary(data, label=a.label))
+
+
 def main():
     p = argparse.ArgumentParser(description="Benchmark runner for claim-detective.")
     s = p.add_subparsers(dest="cmd", required=True)
@@ -374,11 +399,17 @@ def main():
     c.add_argument("old")
     c.add_argument("new")
 
+    sm = s.add_parser("summary", help="Print aggregate-only Markdown summary (no case IDs or paths).")
+    sm.add_argument("result")
+    sm.add_argument("--label", default="Benchmark totals")
+
     a = p.parse_args()
     if a.cmd == "run":
         cmd_run(a)
-    else:
+    elif a.cmd == "compare":
         cmd_compare(a)
+    else:
+        cmd_summary(a)
 
 
 if __name__ == "__main__":

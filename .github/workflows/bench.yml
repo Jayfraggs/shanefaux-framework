@@ -1,0 +1,97 @@
+name: Bench (synthetic)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench-synthetic:
+    name: bench (synthetic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          fetch-depth: 0
+
+      - name: Checkout base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pr/requirements.txt
+
+      - name: Install core dependencies
+        run: python -m pip install --upgrade pip && pip install -r pr/requirements.txt
+
+      - name: Flag edits to bench cases, compare, or thresholds
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cd pr
+          CHANGED="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          FLAGGED=""
+          for path in $CHANGED; do
+            case "$path" in
+              claim-detective/bench/cases/*|claim-detective/scripts/bench.py|.github/workflows/bench.yml|.github/workflows/bench-private.yml)
+                FLAGGED="$FLAGGED\n- \`$path\`"
+                ;;
+            esac
+          done
+          if [ -n "$FLAGGED" ]; then
+            {
+              echo "> [!WARNING]"
+              echo "> **Review required:** this PR modifies benchmark cases, comparison logic, or CI thresholds:"
+              printf "%b\n" "$FLAGGED"
+              echo ""
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run base and PR against PR synthetic cases and compare
+        run: |
+          python3 pr/claim-detective/scripts/bench.py run \
+            --cases-dir pr/claim-detective/bench/cases \
+            --results-dir /tmp/bench-base \
+            --measure base/claim-detective/scripts/measure.py \
+            --tag level > /tmp/base-run.txt
+
+          python3 pr/claim-detective/scripts/bench.py run \
+            --cases-dir pr/claim-detective/bench/cases \
+            --results-dir /tmp/bench-pr \
+            --measure pr/claim-detective/scripts/measure.py \
+            --tag level > /tmp/pr-run.txt
+
+          BASE_JSON="$(ls -1 /tmp/bench-base/*.json | tail -n 1)"
+          PR_JSON="$(ls -1 /tmp/bench-pr/*.json | tail -n 1)"
+
+          python3 pr/claim-detective/scripts/bench.py summary "$BASE_JSON" --label "Base branch (nominal synthetic)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          python3 pr/claim-detective/scripts/bench.py summary "$PR_JSON" --label "PR branch (nominal synthetic)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+          set +e
+          COMPARE_OUT="$(python3 pr/claim-detective/scripts/bench.py compare "$BASE_JSON" "$PR_JSON" 2>&1)"
+          STATUS=$?
+          set -e
+          {
+            echo "### Regression check"
+            echo '```text'
+            echo "$COMPARE_OUT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$COMPARE_OUT"
+          exit $STATUS

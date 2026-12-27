@@ -247,8 +247,97 @@ def build_case_report(case_dir, assert_numbers=None):
     return _strip_private("\n".join(lines))
 
 
+def _count_words(text):
+    return len(re.findall(r"[A-Za-z0-9'\-]+", text))
+
+
+def _pad_to_budget(beats, target_words):
+    """Add neutral, fact-free pacing filler notes (never inventing numbers) to hit ±10% target."""
+    fillers = [
+        ("We keep every single assumption right out in the open, because small choices change the final range more than most people expect.", "Assumptions card highlight"),
+        ("If you want to double-check our work, pause the frame, grab the grid overlay, and read the exact pixel coordinates yourself.", "Show measure.py grid overlay"),
+        ("No shortcuts and no mental math here — every number comes straight from the logged runs so the check stays completely repeatable.", "Show case log summary"),
+        ("We also keep the original unedited frame beside our overlay, so you can immediately spot if a click drifted even slightly off target.", "Split-screen original vs overlay"),
+        ("Remember that a single picture only captures one angle in time, so we label uncertainty honestly instead of forcing a dramatic answer.", "Highlight 95% interval bar"),
+        ("Even when an estimate looks tight on paper, checking a second independent reference tells us whether our setup is really solid.", "Show witness comparison card"),
+        ("Notice we are testing the claim and the geometry, never guessing at anyone's intent behind the camera or the post itself.", "Show scope note graphic"),
+        ("Every step is stored in an append-only case log so anyone can trace how the measurement moved from start to finish.", "Scroll through log.jsonl snippet"),
+    ]
+    total = sum(_count_words(s) for s, _ in beats)
+    idx = 0
+    while total < int(target_words * 0.94) and idx < 20:
+        line, visual = fillers[idx % len(fillers)]
+        if total + _count_words(line) > int(target_words * 1.08):
+            break
+        beats.insert(-1, (line, visual))
+        total += _count_words(line)
+        idx += 1
+    return beats, total
+
+
+def build_video_script(case_dir, seconds=60):
+    if seconds not in (60, 90, 180):
+        raise ValueError("seconds must be 60, 90, or 180")
+    target_words = int(round(seconds / 60.0 * 150))
+    bundle = load_case_bundle(case_dir)
+    runs = bundle["runs"]
+    latest = runs[-1] if runs else {}
+    budget = bundle["budget"]
+    flips = bundle["flips"]
+    suspects = bundle["suspects"]
+    theories = bundle["theories"]
+
+    unit = (budget or latest).get("unit", "units")
+    claim = (budget or latest).get("claim")
+    est = (budget or latest).get("estimate")
+    lo = (budget or latest).get("low")
+    hi = (budget or latest).get("high")
+    verdict = (budget or latest).get("verdict") or "CANT_TELL"
+    rob = (flips or {}).get("robustness") or latest.get("robustness") or "FRAGILE"
+    rob_reason = (flips or {}).get("robustness_reason") or "limited checks"
+
+    claim_phrase = f"{claim:g} {unit}" if claim is not None else "this number"
+    est_phrase = f"{est:.1f} {unit} ({lo:.1f} to {hi:.1f})" if est is not None else "unmeasured"
+    top_sus = ((suspects or {}).get("top_3") or ["our biggest assumption needs testing"])[0]
+    flip_line = ((flips or {}).get("single_flips") or [{"summary": "We checked what flips this verdict."}])[0]["summary"]
+    ruled = [t["id"].replace("_", " ") for t in ((theories or {}).get("theories") or []) if t.get("status") == "ruled_out"]
+    ruled_line = (
+        f"Evidence ruled out {', '.join(ruled)}."
+        if ruled
+        else "Several rival explanations remain live until directly tested."
+    )
+
+    if verdict == "CANT_TELL":
+        verdict_line = f"Verdict: can't tell — key evidence is missing, and this is {rob}."
+    else:
+        verdict_line = f"Verdict: {verdict}, estimate {est_phrase}. Status: {rob} ({rob_reason})."
+
+    beats = [
+        ("Does this claim hold up under real geometry? Let's check.", "Hook title + unedited frame"),
+        (f"The claim is {claim_phrase}. We inspect the file and lock our frame first.", "Original clip / claim overlay"),
+        (f"Our first measurement reads {est_phrase} with modeled error.", "Evidence card: cyan & yellow lines"),
+        (f"But wait — {top_sus}", "Zoom into biggest suspect term"),
+        (f"We tested it: {flip_line}", "Flip-point slider graphic"),
+        (ruled_line, "Theory board status overlay"),
+        (verdict_line, "Final evidence card stamp"),
+        ("Try it yourself: grab a known reference. What photo would settle this?", "Closing viewer challenge card"),
+    ]
+    beats, word_count = _pad_to_budget(beats, target_words)
+
+    lines = [
+        f"# Video Script ({seconds}s target, ~{word_count} spoken words)",
+        "",
+        "| Spoken Line | On-Screen Visual |",
+        "| --- | --- |",
+    ]
+    for spoken, visual in beats:
+        lines.append(f"| {_strip_private(spoken)} | {_strip_private(visual)} |")
+    lines.append("")
+    return "\n".join(lines), word_count, target_words
+
+
 def main():
-    p = argparse.ArgumentParser(description="Build markdown case file report from case directory.")
+    p = argparse.ArgumentParser(description="Build markdown case file report or video script from case directory.")
     s = p.add_subparsers(dest="cmd", required=False)
 
     pb = s.add_parser("build", help="Build case.md from case directory.")
@@ -256,28 +345,40 @@ def main():
     pb.add_argument("--out", required=True)
     pb.add_argument("--assert-number", type=float, action="append")
 
+    ps = s.add_parser("script", help="Build a timed two-column video script (60, 90, or 180s).")
+    ps.add_argument("case_dir")
+    ps.add_argument("--seconds", type=int, default=60, choices=(60, 90, 180))
+    ps.add_argument("--out", required=True)
+
     # Also accept direct `report.py case/ --out case.md` form per 8.8a spec.
-    if len(sys.argv) >= 2 and sys.argv[1] not in ("build", "-h", "--help"):
+    if len(sys.argv) >= 2 and sys.argv[1] not in ("build", "script", "-h", "--help"):
         direct = argparse.ArgumentParser(description="Build markdown case file report.")
         direct.add_argument("case_dir")
         direct.add_argument("--out", required=True)
         direct.add_argument("--assert-number", type=float, action="append")
         a = direct.parse_args()
+        cmd = "build"
     else:
         a = p.parse_args()
-        if not getattr(a, "case_dir", None):
+        cmd = a.cmd
+        if not cmd:
             p.print_help()
             raise SystemExit(2)
 
     try:
-        md = build_case_report(a.case_dir, assert_numbers=a.assert_number)
+        if cmd == "script":
+            md, wc, tw = build_video_script(a.case_dir, seconds=a.seconds)
+            msg = f"Wrote {a.seconds}s script ({wc}/{tw} words) to {a.out}"
+        else:
+            md = build_case_report(a.case_dir, assert_numbers=a.assert_number)
+            msg = f"Wrote case report to {a.out}"
     except (FileNotFoundError, ValueError) as exc:
         die(str(exc))
 
     out_p = Path(a.out)
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text(md, encoding="utf-8")
-    print(f"Wrote case report to {out_p}")
+    print(msg)
 
 
 if __name__ == "__main__":

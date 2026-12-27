@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-00e5ff?style=for-the-badge&logo=python&logoColor=111318&labelColor=111318" />
-  <img alt="Tests 96 passed" src="https://img.shields.io/badge/tests-96%20passed-16a34a?style=for-the-badge&logo=pytest&logoColor=white&labelColor=111318" />
+  <img alt="Tests 235 passed" src="https://img.shields.io/badge/tests-235%20passed-16a34a?style=for-the-badge&logo=pytest&logoColor=white&labelColor=111318" />
   <img alt="Offline & deterministic runtime" src="https://img.shields.io/badge/runtime-offline%20%26%20deterministic-ffd600?style=for-the-badge&labelColor=111318" />
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-94a3b8?style=for-the-badge&labelColor=111318" />
 </p>
@@ -20,6 +20,7 @@
   <a href="#-quick-start">Quick Start</a> ·
   <a href="#-evidence-card">Evidence Card</a> ·
   <a href="#-benchmark-results">Benchmarks</a> ·
+  <a href="#-ci--releases-pack-10">CI &amp; Releases</a> ·
   <a href="#-honesty--privacy-rules">Rules &amp; Limits</a>
 </p>
 
@@ -65,7 +66,8 @@ All tools live in [`claim-detective/scripts/`](claim-detective/scripts/). Every 
 | [`detect.py`](claim-detective/scripts/detect.py) | Optional offline AI helper (assist, never decide): `segment` (SAM 2.1 small point proposals), `depth` (DA3Metric-Large / DA V2 Small distance warning), and `confirm` (human confirmation + zoomed crops). | `requirements-ai.txt` (optional) |
 | [`setup_models.py`](claim-detective/scripts/setup_models.py) | Sole network-capable script: downloads pinned Apache-2.0 weights after confirmation and records SHA-256 checksums in `models.lock`. | `huggingface-hub` (optional) |
 | [`card.py`](claim-detective/scripts/card.py) | Renders a metadata-stripped, shareable PNG evidence card with letterboxed photo, crosshairs, dashed horizon / homography quad, verdict stamp, optional `POST-REVEAL` / `BLIND` / `NOT BLIND` / `ROBUST` / `FRAGILE` badges, two-line `As seen` / `Barefoot estimate` display, assumptions, and warnings. | `Pillow` |
-| [`bench.py`](claim-detective/scripts/bench.py) | Runs measurement cases (`plane`, `depth`, `fall`, `homography`, `projectile`, `collision`, `buoyancy`), tracks error/coverage/verdict accuracy/false-confident count, and compares runs (exits `1` on regression). | Stdlib |
+| [`bench.py`](claim-detective/scripts/bench.py) | Runs measurement cases (`plane`, `depth`, `fall`, `homography`, `projectile`, `collision`, `buoyancy`), tracks error/coverage/verdict accuracy/false-confident count, compares runs (exits `1` on regression), and prints totals-only summaries (`summary`). | Stdlib |
+| [`build_release.py`](claim-detective/scripts/build_release.py) | Builds a deterministic, allow-listed `claim-detective.zip` plus SHA-256 checksum (no media, tests, caches, or bench results). | Stdlib |
 | [`make_synthetic.py`](claim-detective/scripts/make_synthetic.py) | Generates seeded pinhole-projection synthetic benchmark cases, including `cant-tell` and ±40 px `bad-horizon` adversarial cases. | Stdlib |
 
 References: [`objects.md`](claim-detective/references/objects.md), [`limits.json`](claim-detective/references/limits.json), [`physics-examples.md`](claim-detective/references/physics-examples.md), [`corrections.json`](claim-detective/references/corrections.json), [`theories.json`](claim-detective/references/theories.json), and [`clue_map.json`](claim-detective/references/clue_map.json). Full agent workflow instructions live in [`claim-detective/SKILL.md`](claim-detective/SKILL.md).
@@ -99,7 +101,10 @@ For full case-file investigations, [`claim-detective/scripts/investigate/`](clai
 ### 1. Install dependencies
 
 ```bash
-python3 -m pip install pytest pillow numpy opencv-python-headless pint
+python3 -m pip install -r requirements-dev.txt   # core + pytest, hypothesis, jsonschema, pytest-cov, pytest-socket, ruff
+# Core runtime only:
+# python3 -m pip install -r requirements.txt
+
 # Debian / Ubuntu system tools (for video.py and forensics.py)
 sudo apt-get install -y ffmpeg libimage-exiftool-perl
 
@@ -181,13 +186,17 @@ python3 scripts/investigate/run.py status cases/demo
 python3 scripts/investigate/report.py build cases/demo --out cases/demo/case.md
 ```
 
-### 8. Run tests & benchmarks
+### 8. Run tests, lint & benchmarks
 
 ```bash
-cd claim-detective
-python3 -m pytest -v -m "not slow" tests/
-python3 scripts/bench.py run
-python3 scripts/bench.py compare bench/results/OLD.json bench/results/NEW.json
+# From the repository root (reads pyproject.toml, disables network sockets, excludes -m slow)
+pytest
+ruff check . && ruff format --check .
+
+python3 claim-detective/scripts/bench.py run
+python3 claim-detective/scripts/bench.py compare OLD.json NEW.json
+python3 claim-detective/scripts/bench.py summary NEW.json
+python3 claim-detective/scripts/build_release.py --out dist/claim-detective.zip
 ```
 
 ---
@@ -218,7 +227,24 @@ Current synthetic baseline ([`bench/results/20261226T170413_192652Z.json`](claim
 
 > The `bad-horizon` adversarial slice intentionally shifts the horizon by ±40 px to show why an unverified horizon creates biased, false-confident verdicts.
 
-Test suite: **`96 passed, 1 deselected`** (`-m "not slow"`) across 25 test files in [`claim-detective/tests/`](claim-detective/tests/) (2 Pillow 14 deprecation warnings on `Image.getdata()` in [`test_blind_agent.py`](claim-detective/tests/test_blind_agent.py)).
+Test suite: **`235 passed, 1 deselected`** (`CI=true pytest`, `--disable-socket`, `-m "not slow"`) across 32 test files in [`claim-detective/tests/`](claim-detective/tests/) (2 Pillow 14 deprecation warnings on `Image.getdata()` in [`test_blind_agent.py`](claim-detective/tests/test_blind_agent.py)).
+
+---
+
+## ⚙️ CI & Releases (Pack 10)
+
+All GitHub Actions workflows pin every action to a full 40-character commit SHA, default to `permissions: contents: read`, never use `pull_request_target`, and define timeouts and concurrency controls:
+
+| File | Trigger | Purpose |
+| --- | --- | --- |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | `pull_request`, `push` to `main` | `lint` (`ruff check`, `ruff format --check`), `test` matrix (Python `3.10` & `3.13` with `ffmpeg`, `exiftool`, coverage), `core-only` (`requirements.txt` only smoke test), and `hygiene` (blocks disallowed media & files > 2 MB). |
+| [`.github/workflows/bench.yml`](.github/workflows/bench.yml) | `pull_request` | Compares base vs. PR on synthetic cases via `bench.py compare`, fails if false-confident rises or median error worsens > 0.5 pp, and flags edits to bench cases/`bench.py`/thresholds. |
+| [`.github/workflows/bench-private.yml`](.github/workflows/bench-private.yml) | `push` to `main`, `workflow_dispatch` | Optional private real-photo benchmark via `private-bench` environment & read-only deploy key; outputs aggregate totals only (`bench.py summary`). |
+| [`.github/workflows/models.yml`](.github/workflows/models.yml) | `workflow_dispatch`, weekly cron | CPU-only `-m slow` model weight check keyed on `models.lock` (auto-disables after 60 days inactive on public repos). |
+| [`.github/workflows/release.yml`](.github/workflows/release.yml) | tags `v*` | Runs tests, builds allow-listed `claim-detective.zip` + `.sha256` via [`build_release.py`](claim-detective/scripts/build_release.py), and publishes release (`contents: write` scoped to the `release` job only). |
+| [`.github/dependabot.yml`](.github/dependabot.yml) | weekly | Grouped updates for `pip` and `github-actions` with a 14-day cooldown. |
+
+Shared result JSON contract schema: [`claim-detective/schema/result.schema.json`](claim-detective/schema/result.schema.json).
 
 ---
 
@@ -264,13 +290,17 @@ Test suite: **`96 passed, 1 deselected`** (`-m "not slow"`) across 25 test files
 
 ```text
 shanefaux-framework/
+├── .github/
+│   ├── dependabot.yml            # Grouped pip & github-actions (14-day cooldown)
+│   └── workflows/                # ci.yml, bench.yml, bench-private.yml, models.yml, release.yml
 ├── assets/
 │   ├── banner.jpg                # Hero banner
 │   └── sample-card.png           # Rendered example card from card.py
 ├── claim-detective/
 │   ├── SKILL.md                  # Agent workflow & command reference
-│   ├── pytest.ini                # Registers optional -m slow marker
 │   ├── requirements-ai.txt       # Optional AI dependencies (separate from core)
+│   ├── schema/
+│   │   └── result.schema.json    # Shared JSON result contract schema
 │   ├── references/
 │   │   ├── clue_map.json         # Physics clues → theory board updates
 │   │   ├── corrections.json      # Clothing, posture, footwear & camera offsets
@@ -279,7 +309,8 @@ shanefaux-framework/
 │   │   ├── physics-examples.md   # Worked physics subcommand examples
 │   │   └── theories.json         # Rival explanation templates (no intent theories)
 │   ├── scripts/
-│   │   ├── bench.py              # Benchmark runner & regression comparator
+│   │   ├── bench.py              # Benchmark runner, comparator & totals-only summary
+│   │   ├── build_release.py      # Allow-listed claim-detective.zip + SHA-256 builder
 │   │   ├── card.py               # Evidence card PNG generator
 │   │   ├── detect.py             # Optional offline SAM 2.1 / depth helper
 │   │   ├── forensics.py          # ExifTool metadata reporter
@@ -308,10 +339,20 @@ shanefaux-framework/
 │   │   ├── README.md             # How to add a real photo case
 │   │   ├── cases/                # 53 synthetic cases (48 depth + 5 physics)
 │   │   └── results/              # Saved timestamped benchmark results
-│   └── tests/                    # 25 test files — 96 passed (+1 optional slow test)
-├── docs/prompts/packs/           # Implementation packs (00–07, 8.0–9, 10.0–10.6)
+│   └── tests/                    # 32 test files — 235 passed (+1 optional slow test)
+│       ├── conftest.py           # ffmpeg / exiftool marker gating (fail on CI=true)
+│       ├── fixtures/             # Deterministic pinhole scene/image/clip builders
+│       ├── unit/                 # Core math, bench summary privacy & release zip tests
+│       ├── safety/               # Verdict boundary table & safety guard tests
+│       ├── property/             # Hypothesis geometry & monotonicity tests
+│       └── cli/                  # Subprocess, schema, odd-filename & core-only tests
+├── pyproject.toml                # pytest markers, --disable-socket & ruff config
+├── requirements.txt              # Pinned core dependencies (Python 3.10–3.13)
+├── requirements-dev.txt          # Pinned dev/test dependencies (Python 3.10–3.13)
 └── LICENSE                       # MIT License
 ```
+
+> Implementation prompt packs live on the [`Dev`](https://github.com/Jayfraggs/shanefaux-framework/tree/Dev/docs/prompts/packs) branch.
 
 ---
 

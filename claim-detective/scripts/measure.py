@@ -113,6 +113,45 @@ def simulate(fn, a, n=4000):
     return tuple(out[int(len(out) * q)] for q in (0.025, 0.5, 0.975))
 
 
+def simulate_with_intervals(fn, a, n=4000):
+    rng = random.Random(1)
+
+    def j(p):
+        return (rng.gauss(p[0], a.err), rng.gauss(p[1], a.err))
+
+    out = []
+    for _ in range(n):
+        kw = dict(
+            ref=a.ref * (1 + rng.uniform(-a.tol, a.tol)),
+            rt=j(a.ref_top),
+            rb=j(a.ref_base),
+            t=j(a.top),
+            b=j(a.base),
+        )
+        if a.cmd == "depth":
+            kw["horizon"] = rng.gauss(a.horizon, a.horizon_err)
+        try:
+            val = fn(**kw)
+            if math.isfinite(val):
+                out.append(val)
+        except (ValueError, ZeroDivisionError):
+            pass
+    if len(out) < n * 0.95:
+        print("Unstable geometry: check points and horizon", file=sys.stderr)
+        raise SystemExit(2)
+    out.sort()
+
+    def q(p):
+        return out[min(len(out) - 1, int(len(out) * p))]
+
+    intervals = {
+        "50": [float(q(0.25)), float(q(0.75))],
+        "80": [float(q(0.10)), float(q(0.90))],
+        "95": [float(q(0.025)), float(q(0.975))],
+    }
+    return (q(0.025), q(0.5), q(0.975)), intervals
+
+
 def build_result(
     method, lo, mid, hi, unit, claim, assumptions, warnings=None, points=None, extra=None, point_sources=None
 ):
@@ -239,8 +278,8 @@ def main():
         if a.cmd == "depth" and a.horizon_err < 0:
             p.error("--horizon-err must be >= 0")
         sources = load_point_sources(a.points_json, a.point_sources)
-        lo, mid, hi = simulate(plane if a.cmd == "plane" else depth, a)
         if a.json:
+            (lo, mid, hi), intervals = simulate_with_intervals(plane if a.cmd == "plane" else depth, a)
             assumptions = (
                 ["same distance", "reference size within tolerance"]
                 if a.cmd == "plane"
@@ -252,7 +291,7 @@ def main():
                 "top": list(a.top),
                 "base": list(a.base),
             }
-            extra = {"ref": float(a.ref)}
+            extra = {"ref": float(a.ref), "intervals": intervals}
             if a.cmd == "depth":
                 extra["horizon"] = float(a.horizon)
             res = build_result(
@@ -269,6 +308,7 @@ def main():
             )
             print(json.dumps(res))
         else:
+            lo, mid, hi = simulate(plane if a.cmd == "plane" else depth, a)
             report(lo, mid, hi, a.claim, point_sources=sources)
 
 

@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import math
 import statistics
+import subprocess
 import sys
 from pathlib import Path
 
@@ -283,8 +285,242 @@ def cmd_compute(a: argparse.Namespace) -> None:
         print(f"Saved scoreboard to {out_path}")
 
 
+def _git_commit() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def suggest_error_terms(bucket: dict, by_method: dict | None = None) -> list[str]:
+    """Suggest error terms to review when observed 95% coverage is under 90%. Never alters ranges."""
+    cov = bucket.get("coverage")
+    if cov is None or cov >= 0.90:
+        return []
+    tips = [
+        "Observed 95% coverage is below 90% — review error-term assumptions manually (ranges are never changed automatically):",
+    ]
+    bias = bucket.get("signed_bias")
+    if bias is not None and abs(bias) > 0:
+        tips.append(
+            "- Check for systematic bias (horizon line offset, camera tilt, footwear, or reference-size error)."
+        )
+    if by_method:
+        if "depth" in by_method and (by_method["depth"].get("coverage") or 1.0) < 0.90:
+            tips.append("- `depth`: consider reviewing `--horizon-err` and `--err` (click error).")
+        if "plane" in by_method and (by_method["plane"].get("coverage") or 1.0) < 0.90:
+            tips.append(
+                "- `plane`: consider reviewing `--tol` (reference size tolerance) and same-distance assumption."
+            )
+        if "homography" in by_method and (by_method["homography"].get("coverage") or 1.0) < 0.90:
+            tips.append("- `homography`: consider reviewing corner click `--err` and wide-angle lens distortion.")
+    if len(tips) == 1:
+        tips.append(
+            "- Consider reviewing click error (`--err`), reference tolerance (`--tol`), and horizon/camera error."
+        )
+    return tips
+
+
+def append_history(history_path: Path, score: dict, *, commit: str | None = None, date_str: str | None = None) -> dict:
+    """Append scoreboard snapshot to history.jsonl and report if case_set_hash changed."""
+    prior: list[dict] = []
+    if history_path.is_file():
+        for line in history_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line:
+                prior.append(json.loads(line))
+
+    cur_hash = score["case_set_hash"]
+    changed = bool(prior and prior[-1].get("case_set_hash") != cur_hash)
+    prev_hash = prior[-1].get("case_set_hash") if prior else None
+    entry = {
+        "date": date_str or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "commit": commit or _git_commit(),
+        "case_set_hash": cur_hash,
+        "real_holdout_n": score["real"]["holdout"]["n"],
+        "real_holdout_coverage": score["real"]["holdout"]["coverage"],
+        "synthetic_holdout_n": score["synthetic"]["holdout"]["n"],
+        "synthetic_holdout_coverage": score["synthetic"]["holdout"]["coverage"],
+        "false_confident_real": score["real"]["holdout"]["false_confident"],
+        "false_confident_synthetic": score["synthetic"]["holdout"]["false_confident"],
+    }
+    history_path.parent.mkdir(parents=True, exist_ok=True)
+    with history_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry) + "\n")
+    return {"entry": entry, "case_set_changed": changed, "previous_hash": prev_hash, "history_count": len(prior) + 1}
+
+
+def render_calibration_chart(
+    calibration: dict, out_path: Path, title: str = "Calibration: Nominal vs Observed Coverage"
+) -> Path:
+    """Render a clean RGB PNG calibration plot (nominal 50, 80, 95% vs observed coverage) using Pillow."""
+    from PIL import Image, ImageDraw
+
+    w, h = 640, 440
+    left, right, top, bottom = 80, 40, 60, 70
+    pw, ph = w - left - right, h - top - bottom
+    im = Image.new("RGB", (w, h), (17, 19, 24))
+    d = ImageDraw.Draw(im)
+
+    d.text((left, 20), title, fill=(241, 245, 249))
+
+    # Grid and axes
+    for pct in (0, 25, 50, 75, 100):
+        y = top + ph - (pct / 100.0) * ph
+        d.line([(left, y), (left + pw, y)], fill=(45, 55, 72), width=1)
+        d.text((left - 44, y - 6), f"{pct}%", fill=(148, 163, 184))
+    for pct in (50, 80, 95):
+        x = left + (pct / 100.0) * pw
+        d.line([(x, top), (x, top + ph)], fill=(45, 55, 72), width=1)
+        d.text((x - 12, top + ph + 12), f"{pct}%", fill=(148, 163, 184))
+
+    d.rectangle([(left, top), (left + pw, top + ph)], outline=(100, 116, 139), width=2)
+    # Ideal diagonal
+    d.line([(left, top + ph), (left + pw, top)], fill=(100, 116, 139), width=2)
+
+    pts = []
+    for lvl in ("50", "80", "95"):
+        row = calibration.get(lvl, {})
+        obs = row.get("observed")
+        nom = row.get("nominal", int(lvl) / 100.0)
+        if obs is not None:
+            px = left + nom * pw
+            py = top + ph - obs * ph
+            pts.append((px, py, lvl, obs, row.get("n", 0)))
+
+    if len(pts) >= 2:
+        d.line([(p[0], p[1]) for p in pts], fill=(0, 229, 255), width=3)
+    for px, py, lvl, obs, n_obs in pts:
+        d.ellipse([(px - 6, py - 6), (px + 6, py + 6)], fill=(255, 214, 0), outline=(17, 19, 24), width=2)
+        d.text((px - 22, max(top + 2, py - 20)), f"{obs * 100:.0f}% (n={n_obs})", fill=(255, 214, 0))
+
+    d.text((left + pw // 2 - 60, h - 30), "Nominal coverage", fill=(203, 213, 225))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(out_path, format="PNG")
+    return out_path
+
+
+def _fmt_pct(val: float | None) -> str:
+    return "n/a" if val is None else f"{val * 100:.1f}%"
+
+
+def _fmt_num(val: float | None) -> str:
+    return "n/a" if val is None else f"{val:.3g}"
+
+
+def format_scoreboard_markdown(score: dict, *, history_info: dict | None = None) -> str:
+    """Format SCOREBOARD.md without leaking private case IDs or failure strings."""
+    rh = score["real"]["holdout"]
+    sh = score["synthetic"]["holdout"]
+    lines = ["# Confidence Scoreboard", ""]
+
+    if rh["n"] == 0:
+        headline = "Truth inside the 95% range in 0 of 0 held-out real cases (too few cases — no percentage headline)."
+    elif rh["too_few_cases"]:
+        headline = (
+            f"Truth inside the 95% range in {rh['covered']} of {rh['n']} held-out real cases "
+            "(too few cases — no percentage headline)."
+        )
+    else:
+        wlo, whi = rh["wilson_95"]
+        headline = (
+            f"Truth inside the 95% range in {rh['covered']} of {rh['n']} held-out real cases "
+            f"({_fmt_pct(rh['coverage'])}, 95% Wilson interval {_fmt_pct(wlo)} to {_fmt_pct(whi)})."
+        )
+    lines.extend([f"**{headline}**", ""])
+
+    if history_info and history_info.get("case_set_changed"):
+        lines.extend(
+            [
+                f"> **Warning:** case set changed (`{history_info['previous_hash']}` -> `{score['case_set_hash']}`). "
+                "Do not compare trends across different case sets without accounting for the change.",
+                "",
+            ]
+        )
+
+    lines.extend(
+        [
+            "## Holdout Summary (Real and Synthetic Separated)",
+            "",
+            "| Domain | n | Covered | Coverage | 95% Wilson | Median Rel Width | Median Abs Err | P90 Abs Err | Signed Bias | False-Confident | CANT_TELL Rate | Refusals | Crashes |",
+            "| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for label, b in (("Real (holdout)", rh), ("Synthetic (holdout)", sh)):
+        wlo, whi = b["wilson_95"]
+        cov_s = "too few cases" if b["too_few_cases"] else _fmt_pct(b["coverage"])
+        wil_s = "n/a" if wlo is None else f"{_fmt_pct(wlo)}–{_fmt_pct(whi)}"
+        lines.append(
+            f"| {label} | {b['n']} | {b['covered']} | {cov_s} | {wil_s} | "
+            f"{_fmt_num(b['median_rel_width'])} | {_fmt_num(b['median_abs_error'])} | "
+            f"{_fmt_num(b['p90_abs_error'])} | {_fmt_num(b['signed_bias'])} | "
+            f"{b['false_confident']} | {_fmt_pct(b['cant_tell_rate'])} | {b['refusals']} | {b['crashes']} |"
+        )
+    lines.append("")
+
+    # Suggestions if holdout coverage < 90%
+    for label, dom in (("Real", score["real"]), ("Synthetic", score["synthetic"])):
+        tips = suggest_error_terms(dom["holdout"], dom.get("by_method"))
+        if tips:
+            lines.append(f"## Review Suggestions ({label})")
+            lines.append("")
+            lines.extend(tips)
+            lines.append("")
+
+    # Calibration table
+    cal_source = rh["calibration"] if rh["n"] > 0 else sh["calibration"]
+    lines.extend(
+        [
+            "## Calibration",
+            "",
+            "| Nominal | Covered | n | Observed |",
+            "| --- | ---: | ---: | ---: |",
+        ]
+    )
+    for lvl in ("50", "80", "95"):
+        row = cal_source.get(lvl, {})
+        lines.append(f"| {lvl}% | {row.get('covered', 0)} | {row.get('n', 0)} | {_fmt_pct(row.get('observed'))} |")
+    lines.append("")
+    lines.append(f"Case-set hash: `{score['case_set_hash']}` (totals only for private data).")
+    return "\n".join(lines) + "\n"
+
+
+def cmd_report(a: argparse.Namespace) -> None:
+    sp = Path(a.score)
+    if not sp.is_file():
+        print(f"Scoreboard file not found: {sp}", file=sys.stderr)
+        raise SystemExit(2)
+    try:
+        score = json.loads(sp.read_text(encoding="utf-8"))
+        _ = score["real"]["holdout"]
+        _ = score["synthetic"]["holdout"]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        print(f"Invalid scoreboard file {sp}: {exc}", file=sys.stderr)
+        raise SystemExit(2)
+
+    hist_info = None
+    if a.history:
+        hist_info = append_history(Path(a.history), score, commit=a.commit, date_str=a.date)
+
+    md = format_scoreboard_markdown(score, history_info=hist_info)
+    out_md = Path(a.out)
+    out_md.parent.mkdir(parents=True, exist_ok=True)
+    out_md.write_text(md, encoding="utf-8")
+
+    chart_path = Path(a.chart) if a.chart else out_md.with_suffix(".png")
+    cal_bucket = score["real"]["holdout"] if score["real"]["holdout"]["n"] > 0 else score["synthetic"]["holdout"]
+    render_calibration_chart(cal_bucket["calibration"], chart_path)
+
+    if a.json:
+        print(json.dumps({"report": str(out_md), "chart": str(chart_path), "history": hist_info}, indent=2))
+    else:
+        print(f"Wrote report to {out_md} and calibration chart to {chart_path}")
+
+
 def main() -> None:
-    p = argparse.ArgumentParser(description="Confidence scoreboard metrics for claim-detective.")
+    p = argparse.ArgumentParser(description="Confidence scoreboard metrics and reporting for claim-detective.")
     s = p.add_subparsers(dest="cmd", required=True)
 
     c = s.add_parser("compute", help="Compute scoreboard metrics from bench result JSON file(s).")
@@ -293,9 +529,20 @@ def main() -> None:
     c.add_argument("--private", action="store_true", help="Omit case IDs and failure reasons (totals only).")
     c.add_argument("--json", action="store_true", help="Print scoreboard JSON to stdout.")
 
+    r = s.add_parser("report", help="Render SCOREBOARD.md, calibration PNG chart, and optional history.jsonl.")
+    r.add_argument("score", help="Input scoreboard JSON created by `compute`.")
+    r.add_argument("--out", required=True, help="Output Markdown report path.")
+    r.add_argument("--chart", help="Output PNG calibration chart path (defaults to <out>.png).")
+    r.add_argument("--history", help="Optional history.jsonl path to append snapshot and check case-set hash.")
+    r.add_argument("--commit", help="Optional git commit label override for history.")
+    r.add_argument("--date", help="Optional ISO date string override for history.")
+    r.add_argument("--json", action="store_true", help="Print summary JSON to stdout.")
+
     a = p.parse_args()
     if a.cmd == "compute":
         cmd_compute(a)
+    else:
+        cmd_report(a)
 
 
 if __name__ == "__main__":

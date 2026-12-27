@@ -110,3 +110,45 @@ def test_tilted_beats_level_depth_on_tilted_rolled_synthetic_cases():
 
     assert statistics.median(tilted_errs) < 0.1
     assert statistics.median(tilted_errs) < statistics.median(depth_errs)
+
+
+def test_card_renders_tilted_without_horizon_line_fallback(tmp_path):
+    img = tmp_path / "scene.png"
+    Image.new("RGB", (640, 480), (20, 24, 30)).save(img)
+    res_file = tmp_path / "tilted_no_h.json"
+    res_file.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "method": "tilted",
+                "estimate": 1.8,
+                "low": 1.74,
+                "high": 1.86,
+                "unit": "m",
+                "claim": 1.8,
+                "verdict": "TRUE",
+                "assumptions": ["both bases on the same flat ground", "both objects upright"],
+                "warnings": [],
+                "points": {"ref_top": [120, 120], "ref_base": [120, 420], "top": [400, 160], "base": [400, 420]},
+                "ref": 2.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_card = tmp_path / "card.png"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "card.py"),
+            "--image",
+            str(img),
+            "--result",
+            str(res_file),
+            "--out",
+            str(out_card),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert out_card.is_file() and out_card.stat().st_size > 100

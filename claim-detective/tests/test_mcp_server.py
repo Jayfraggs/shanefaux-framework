@@ -445,3 +445,52 @@ def test_ten_synthetic_evaluation_tasks_including_three_cant_tell(tmp_path):
                 )
 
     _call(run())
+
+
+def test_mcp_auto_points_force_cant_tell_and_card_refuses_overwrite(tmp_path):
+    img = tmp_path / "photo.png"
+    existing = tmp_path / "card_exists.png"
+    Image.new("RGB", (400, 400), (20, 25, 35)).save(img)
+    Image.new("RGB", (400, 400), (20, 25, 35)).save(existing)
+    server = create_server(tmp_path)
+
+    async def run():
+        async with Client(server) as client:
+            dp = _extract_dict(
+                await client.call_tool(
+                    "detective_measure_depth",
+                    {
+                        "ref": 2.0,
+                        "ref_top": [233, 233],
+                        "ref_base": [233, 900],
+                        "top": [680, 340],
+                        "base": [680, 700],
+                        "horizon": 400.0,
+                        "horizon_err": 2.0,
+                        "err": 1.0,
+                        "tol": 0.01,
+                        "claim": 1.8,
+                        "unit": "m",
+                        "point_sources": {"base": "auto"},
+                    },
+                )
+            )
+            assert dp["verdict"] == "CANT_TELL"
+            assert "unconfirmed points" in dp["warnings"]
+
+            fl = _extract_dict(
+                await client.call_tool(
+                    "detective_measure_fall",
+                    {"frames": 60, "fps": 60, "claim": 4.90, "unit": "m", "point_sources": {"drop": "auto"}},
+                )
+            )
+            assert fl["verdict"] == "CANT_TELL"
+            assert "unconfirmed points" in fl["warnings"]
+
+            card_err = await client.call_tool(
+                "detective_card",
+                {"image_path": "photo.png", "result": dp, "output_path": "card_exists.png"},
+            )
+            assert card_err.is_error is True
+
+    _call(run())

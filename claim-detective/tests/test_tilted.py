@@ -148,3 +148,128 @@ def test_tilted_cli_with_camera_json_and_exif_warning(tmp_path):
     assert any("EXIF" in wmsg for wmsg in res["warnings"])
     assert "both bases on the same flat ground" in res["assumptions"]
     assert "both objects upright" in res["assumptions"]
+
+
+def test_tilted_cli_refits_camera_per_mc_run_and_agreeing_exif_no_warning():
+    w, h, f = 1200.0, 900.0, 1000.0
+    cam_pos = (1.5, -1.0, 1.6)
+    K, R = _make_cam(f, w, h, 14.0, 4.0, yaw_deg=32.0)
+    xl = [
+        (_proj(K, R, cam_pos, (-2.0, 4.0, 0.0)), _proj(K, R, cam_pos, (2.0, 4.0, 0.0))),
+        (_proj(K, R, cam_pos, (-2.0, 8.0, 0.0)), _proj(K, R, cam_pos, (2.0, 8.0, 0.0))),
+    ]
+    yl = [
+        (_proj(K, R, cam_pos, (-2.0, 4.0, 0.0)), _proj(K, R, cam_pos, (-2.0, 12.0, 0.0))),
+        (_proj(K, R, cam_pos, (2.0, 4.0, 0.0)), _proj(K, R, cam_pos, (2.0, 12.0, 0.0))),
+    ]
+    x_arg = ";".join(f"{p1[0]:.2f},{p1[1]:.2f},{p2[0]:.2f},{p2[1]:.2f}" for p1, p2 in xl)
+    y_arg = ";".join(f"{p1[0]:.2f},{p1[1]:.2f},{p2[0]:.2f},{p2[1]:.2f}" for p1, p2 in yl)
+    rb = _proj(K, R, cam_pos, (-0.5, 5.0, 0.0))
+    rt = _proj(K, R, cam_pos, (-0.5, 5.0, 2.0))
+    b = _proj(K, R, cam_pos, (1.2, 8.5, 0.0))
+    t = _proj(K, R, cam_pos, (1.2, 8.5, 1.75))
+
+    # Deterministic err=0, tol=0 with matching EXIF focal length (1000 px) -> no EXIF warning
+    proc_det = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "measure.py"),
+            "tilted",
+            "--ref",
+            "2.0",
+            f"--ref-top={rt[0]:.2f},{rt[1]:.2f}",
+            f"--ref-base={rb[0]:.2f},{rb[1]:.2f}",
+            f"--top={t[0]:.2f},{t[1]:.2f}",
+            f"--base={b[0]:.2f},{b[1]:.2f}",
+            f"--x-lines={x_arg}",
+            f"--y-lines={y_arg}",
+            "--width",
+            str(w),
+            "--height",
+            str(h),
+            "--err",
+            "0",
+            "--tol",
+            "0",
+            "--exif-focal-px",
+            "1050",
+            "--unit",
+            "m",
+            "--claim",
+            "1.75",
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    det = json.loads(proc_det.stdout)
+    assert det["low"] == det["estimate"] == det["high"]
+    assert abs(det["estimate"] - 1.75) / 1.75 < 0.001
+    assert not any("EXIF" in wm for wm in det["warnings"])
+
+    # With non-zero noise, refits camera per MC run; unconfirmed 'auto' point forces CANT_TELL
+    proc_auto = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "measure.py"),
+            "tilted",
+            "--ref",
+            "2.0",
+            f"--ref-top={rt[0]:.2f},{rt[1]:.2f}",
+            f"--ref-base={rb[0]:.2f},{rb[1]:.2f}",
+            f"--top={t[0]:.2f},{t[1]:.2f}",
+            f"--base={b[0]:.2f},{b[1]:.2f}",
+            f"--x-lines={x_arg}",
+            f"--y-lines={y_arg}",
+            "--width",
+            str(w),
+            "--height",
+            str(h),
+            "--err",
+            "1.0",
+            "--tol",
+            "0.01",
+            "--runs",
+            "60",
+            "--point-sources",
+            "top=auto",
+            "--claim",
+            "1.75",
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    auto_res = json.loads(proc_auto.stdout)
+    assert auto_res["verdict"] == "CANT_TELL"
+    assert "unconfirmed points" in auto_res["warnings"]
+
+
+def test_tilted_cli_refuses_when_over_5pct_mc_fits_fail():
+    # Base very close to horizon line with large pixel noise causes >5% invalid fits -> exit 2
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "measure.py"),
+            "tilted",
+            "--ref",
+            "2.0",
+            "--ref-top=200,300",
+            "--ref-base=200,401",
+            "--top=500,300",
+            "--base=500,401",
+            "--horizon-line=0,1,-400",
+            "--vertical-vp=0,-1,0",
+            "--err",
+            "15",
+            "--runs",
+            "80",
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 2
+    assert "unstable" in proc.stderr.lower()

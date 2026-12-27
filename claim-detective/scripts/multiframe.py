@@ -467,7 +467,7 @@ def aggregate_multiframe(
         if not all(k in pts for k in ("top", "base", "ref_top", "ref_base")):
             excluded.append({"frame": fid, "reason": "missing required points (top, base, ref_top, ref_base)"})
             continue
-        if not fr.get("confirmed", False):
+        if not fr.get("confirmed", False) or m.has_unconfirmed_points(fr.get("point_sources")):
             any_unconfirmed = True
             excluded.append({"frame": fid, "reason": "unconfirmed"})
             continue

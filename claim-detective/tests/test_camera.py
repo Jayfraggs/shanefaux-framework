@@ -183,3 +183,58 @@ def test_refusals_and_warnings(tmp_path):
     out = json.loads(proc.stdout)
     assert any("cropped" in w for w in out["warnings"])
     assert any("wide-angle" in w for w in out["warnings"])
+
+
+def test_vertical_lines_vs_orthogonal_fallback_and_auto_wide_angle():
+    w, h, f_wide = 1200.0, 900.0, 600.0  # hfov = 2 * atan(1) = 90 deg > 75 deg
+    cam_pos = (1.5, -1.0, 1.6)
+    K, R = _make_camera_matrix(f_wide, w, h, 14.0, 4.0)
+    yaw = math.radians(32.0)
+    Ry = np.array([[math.cos(yaw), -math.sin(yaw), 0.0], [math.sin(yaw), math.cos(yaw), 0.0], [0.0, 0.0, 1.0]])
+    R_yaw = R @ Ry
+    xl, yl = _synthetic_grid_lines(K, R_yaw, cam_pos=cam_pos)
+
+    res_ortho = camera.solve_camera(xl, yl, w, h)
+    assert res_ortho["vertical_vp_source"] == "orthogonal_from_xy"
+    assert res_ortho["hfov_deg"] > 75.0
+    assert any("wide-angle" in wm for wm in res_ortho["warnings"])
+
+    v_lines = [
+        _project_segment(K, R_yaw, cam_pos, (-0.5, 5.0, 0.0), (-0.5, 5.0, 2.0)),
+        _project_segment(K, R_yaw, cam_pos, (1.5, 7.0, 0.0), (1.5, 7.0, 2.2)),
+    ]
+    res_vert = camera.solve_camera(xl, yl, w, h, vertical_lines=v_lines)
+    assert res_vert["vertical_vp_source"] == "vertical_lines"
+    assert abs(res_vert["focal_px"] - f_wide) / f_wide < 0.001
+
+
+def test_camera_cli_missing_dims_and_bad_image_exit_2(tmp_path):
+    proc_no_dims = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "camera.py"),
+            "solve",
+            "--x-lines=0,100,400,200;0,300,400,250",
+            "--y-lines=800,100,400,200;800,300,400,250",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert proc_no_dims.returncode == 2
+    assert "width" in proc_no_dims.stderr.lower()
+
+    proc_bad_img = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "camera.py"),
+            "solve",
+            "--image",
+            str(tmp_path / "missing.jpg"),
+            "--x-lines=0,100,400,200;0,300,400,250",
+            "--y-lines=800,100,400,200;800,300,400,250",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert proc_bad_img.returncode == 2
+    assert "cannot open" in proc_bad_img.stderr.lower()

@@ -265,3 +265,106 @@ def test_measure_json_emits_50_80_95_intervals():
     w80 = ivs["80"][1] - ivs["80"][0]
     w95 = ivs["95"][1] - ivs["95"][0]
     assert w50 <= w80 <= w95
+
+
+def test_wilson_edge_cases_and_missing_file_exit_2(tmp_path):
+    assert scoreboard.wilson_interval_95(0, 0) == (None, None)
+    lo0, hi0 = scoreboard.wilson_interval_95(0, 20)
+    assert lo0 == 0.0 and 0.0 < hi0 < 0.25
+    lo1, hi1 = scoreboard.wilson_interval_95(20, 20)
+    assert 0.75 < lo1 < 1.0 and hi1 == 1.0
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "scoreboard.py"),
+            "compute",
+            str(tmp_path / "does_not_exist.json"),
+            "--out",
+            str(tmp_path / "out.json"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 2
+    assert "not found" in proc.stderr.lower()
+
+
+def test_report_fallback_to_synthetic_calibration_unchanged_hash_and_high_coverage(tmp_path):
+    # Only synthetic holdout cases with 100% coverage (>= 90% -> no review suggestion)
+    cases = [
+        _make_case(f"syn-{i}", domain="synthetic", split="holdout", truth=100.0, est=100.0, lo=95.0, hi=105.0)
+        for i in range(20)
+    ]
+    res_file = tmp_path / "syn.json"
+    res_file.write_text(json.dumps({"timestamp": "20261227T040000Z", "cases": cases}), encoding="utf-8")
+    score_path = tmp_path / "score.json"
+    subprocess.run(
+        [sys.executable, str(SCRIPTS / "scoreboard.py"), "compute", str(res_file), "--out", str(score_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    hist_path = tmp_path / "history.jsonl"
+    md1 = tmp_path / "s1.md"
+    md2 = tmp_path / "s2.md"
+    for out_md in (md1, md2):
+        subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPTS / "scoreboard.py"),
+                "report",
+                str(score_path),
+                "--out",
+                str(out_md),
+                "--history",
+                str(hist_path),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    text1 = md1.read_text(encoding="utf-8")
+    text2 = md2.read_text(encoding="utf-8")
+    assert "0 of 0 held-out real cases" in text1
+    assert "below 90%" not in text1
+    assert "| 95% | 20 | 20 | 100.0% |" in text1
+    assert "case set changed" not in text2.lower()
+
+
+def test_private_mode_omits_failure_ids_and_reasons(tmp_path):
+    secret_cid = "PRIVATE_CRASH_ID_9090"
+    secret_reason = "failed reading /private/home/photo_9090.jpg"
+    res_file = tmp_path / "priv.json"
+    res_file.write_text(
+        json.dumps(
+            {
+                "timestamp": "20261227T040000Z",
+                "cases": [
+                    _make_case(secret_cid, domain="real", status="error", error=secret_reason, exit_code=2),
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    score_path = tmp_path / "score.json"
+    subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "scoreboard.py"),
+            "compute",
+            str(res_file),
+            "--private",
+            "--out",
+            str(score_path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    raw = score_path.read_text(encoding="utf-8")
+    assert secret_cid not in raw
+    assert secret_reason not in raw
+    data = json.loads(raw)
+    assert data["real"]["holdout"]["refusals"] == 1
+    assert data["real"]["holdout"]["failures"] == []

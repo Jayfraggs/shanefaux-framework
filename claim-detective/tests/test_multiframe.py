@@ -215,3 +215,281 @@ def test_wrong_horizon_triggers_trend_warning_and_bent_excluded(tmp_path):
     out = json.loads(proc.stdout)
     assert plot_png.is_file() and plot_png.stat().st_size > 100
     assert abs(out["estimate"] - true_h) < 0.05
+
+
+def test_13a_unconfirmed_points_can_never_produce_true_or_false(tmp_path):
+    """Unconfirmed points must never yield TRUE or FALSE through multiframe.py or measure.py."""
+    sys.path.insert(0, str(SCRIPTS))
+    import multiframe
+
+    # Pathway 1: all frames have confirmed=False -> refused with exit 2 (no TRUE/FALSE)
+    unconfirmed_manifest = {
+        "frames": [
+            {
+                "frame": i,
+                "timestamp": i * 0.2,
+                "sharpness": 100.0,
+                "confirmed": False,
+                "dropped": False,
+                "pose": "standing",
+                "points": {"ref_top": [100, 100], "ref_base": [100, 500], "top": [300, 140], "base": [300, 500]},
+                "point_sources": {"ref_top": "auto", "ref_base": "auto", "top": "auto", "base": "auto"},
+            }
+            for i in range(4)
+        ]
+    }
+    f_unconf = tmp_path / "unconf.json"
+    f_unconf.write_text(json.dumps(unconfirmed_manifest), encoding="utf-8")
+    proc_mf = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "multiframe.py"),
+            "measure",
+            str(f_unconf),
+            "--method",
+            "plane",
+            "--ref",
+            "80",
+            "--claim",
+            "72",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert proc_mf.returncode == 2
+    assert "TRUE" not in proc_mf.stdout and "FALSE" not in proc_mf.stdout
+
+    # Pathway 2: confirmed=True BUT point_sources still contains 'auto' -> excluded, never TRUE/FALSE
+    mixed_manifest = {
+        "frames": [
+            {
+                "frame": 0,
+                "timestamp": 0.0,
+                "sharpness": 100.0,
+                "confirmed": True,
+                "dropped": False,
+                "pose": "standing",
+                "points": {"ref_top": [100, 100], "ref_base": [100, 500], "top": [300, 140], "base": [300, 500]},
+                "point_sources": {"ref_top": "confirmed", "ref_base": "confirmed", "top": "auto", "base": "confirmed"},
+            }
+        ]
+    }
+    with pytest.raises(ValueError, match="No confirmed"):
+        multiframe.aggregate_multiframe(mixed_manifest, method="plane", ref=80.0, claim=72.0)
+
+    # Pathway 2b: 1 confirmed frame + 1 frame with 'auto' point_sources -> fallback triggers CANT_TELL
+    partial_manifest = {
+        "frames": [
+            {
+                "frame": 0,
+                "timestamp": 0.0,
+                "sharpness": 100.0,
+                "confirmed": True,
+                "dropped": False,
+                "pose": "standing",
+                "points": {"ref_top": [100, 100], "ref_base": [100, 500], "top": [300, 140], "base": [300, 500]},
+                "point_sources": {
+                    "ref_top": "confirmed",
+                    "ref_base": "confirmed",
+                    "top": "confirmed",
+                    "base": "confirmed",
+                },
+            },
+            {
+                "frame": 1,
+                "timestamp": 0.2,
+                "sharpness": 90.0,
+                "confirmed": True,
+                "dropped": False,
+                "pose": "standing",
+                "points": {"ref_top": [100, 100], "ref_base": [100, 500], "top": [300, 140], "base": [300, 500]},
+                "point_sources": {"top": "auto"},
+            },
+        ]
+    }
+    res_partial = multiframe.aggregate_multiframe(
+        partial_manifest, method="plane", ref=80.0, err_px=1.0, tol=0.01, claim=72.0, runs=200
+    )
+    assert res_partial["verdict"] == "CANT_TELL"
+    assert res_partial["single_frame_fallback"] is True
+    assert "unconfirmed points" in res_partial["warnings"]
+
+    # Pathway 3: passing a single unconfirmed frame JSON directly to measure.py --points-json -> CANT_TELL
+    frame_json = tmp_path / "single_frame.json"
+    frame_json.write_text(json.dumps(unconfirmed_manifest["frames"][0]), encoding="utf-8")
+    proc_m = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "measure.py"),
+            "plane",
+            "--ref",
+            "80",
+            "--ref-top",
+            "100,100",
+            "--ref-base",
+            "100,500",
+            "--top",
+            "300,140",
+            "--base",
+            "300,500",
+            "--claim",
+            "72",
+            "--points-json",
+            str(frame_json),
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    data = json.loads(proc_m.stdout)
+    assert data["verdict"] == "CANT_TELL"
+    assert "unconfirmed points" in data["warnings"]
+
+
+def test_confirm_overrides_pose_drop_and_rejects_invalid_pose(tmp_path):
+    fjson = tmp_path / "frames.json"
+    fjson.write_text(
+        json.dumps(
+            {
+                "frames": [
+                    {
+                        "frame": 0,
+                        "timestamp": 0.0,
+                        "sharpness": 50.0,
+                        "confirmed": False,
+                        "dropped": False,
+                        "pose": "unknown",
+                        "points": {"top": [100, 100], "base": [100, 200]},
+                        "point_sources": {"top": "auto", "base": "auto"},
+                    },
+                    {
+                        "frame": 1,
+                        "timestamp": 0.2,
+                        "sharpness": 120.0,
+                        "confirmed": False,
+                        "dropped": False,
+                        "pose": "standing",
+                        "points": {"top": [100, 100], "base": [100, 200]},
+                        "point_sources": {"top": "auto", "base": "auto"},
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "multiframe.py"),
+            "confirm",
+            str(fjson),
+            "--frame",
+            "0",
+            "--pose",
+            "0=bent",
+            "--drop",
+            "1",
+            "--json",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    updated = json.loads(fjson.read_text(encoding="utf-8"))
+    f0, f1 = updated["frames"]
+    assert f0["confirmed"] is True
+    assert f0["pose"] == "bent"
+    assert all(v == "confirmed" for v in f0["point_sources"].values())
+    assert f1["dropped"] is True
+
+    bad_pose = subprocess.run(
+        [sys.executable, str(SCRIPTS / "multiframe.py"), "confirm", str(fjson), "--pose", "0=flying"],
+        capture_output=True,
+        text=True,
+    )
+    assert bad_pose.returncode == 2
+    assert "invalid pose" in bad_pose.stderr.lower()
+
+
+def test_under_3_usable_frames_fallback_picks_sharpest_and_tilted_measure():
+    sys.path.insert(0, str(SCRIPTS))
+    import multiframe
+
+    manifest = {
+        "frames": [
+            {
+                "frame": 0,
+                "timestamp": 0.0,
+                "sharpness": 40.0,
+                "confirmed": True,
+                "dropped": False,
+                "pose": "standing",
+                "points": {"ref_top": [100, 100], "ref_base": [100, 500], "top": [300, 200], "base": [300, 500]},
+            },
+            {
+                "frame": 1,
+                "timestamp": 0.2,
+                "sharpness": 200.0,  # sharpest
+                "confirmed": True,
+                "dropped": False,
+                "pose": "standing",
+                "points": {"ref_top": [100, 100], "ref_base": [100, 500], "top": [300, 140], "base": [300, 500]},
+            },
+        ]
+    }
+    res = multiframe.aggregate_multiframe(manifest, method="plane", ref=80.0, err_px=0.5, tol=0.01, runs=200)
+    assert res["single_frame_fallback"] is True
+    assert res["active_frame_count"] == 1
+    assert res["per_frame"][0]["frame"] == 1
+    assert any("falling back to single-frame" in w for w in res["warnings"])
+
+    # Also exercise tilted aggregation path with level horizon (v at infinity)
+    res_t = multiframe.aggregate_multiframe(
+        manifest,
+        method="tilted",
+        ref=2.0,
+        horizon_l=(0.0, 1.0, 0.0),
+        vertical_vp=(0.0, -1.0, 0.0),
+        err_px=0.5,
+        tol=0.01,
+        runs=200,
+    )
+    assert res_t["method"] == "multiframe-tilted"
+    assert res_t["low"] <= res_t["estimate"] <= res_t["high"]
+
+
+def test_select_invalid_inputs_exit_2(tmp_path):
+    p_missing = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "multiframe.py"),
+            "select",
+            str(tmp_path / "nope.mp4"),
+            "--out",
+            str(tmp_path / "o"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert p_missing.returncode == 2
+    assert "not found" in p_missing.stderr.lower()
+
+    clip = tmp_path / "dummy.mp4"
+    clip.write_bytes(b"")
+    p_every = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "multiframe.py"),
+            "select",
+            str(clip),
+            "--every",
+            "-1",
+            "--out",
+            str(tmp_path / "o2"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert p_every.returncode == 2
+    assert "every" in p_every.stderr.lower()

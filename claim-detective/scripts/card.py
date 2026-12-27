@@ -438,10 +438,25 @@ def render_card(image_path, result, claim_text=None, size=(1080, 1920)):
     lo_str = fmt_num(result.get("low"))
     hi_str = fmt_num(result.get("high"))
     unit_suffix = f" {unit}" if unit else ""
-    range_text = f"{est_str}{unit_suffix} ({lo_str} to {hi_str})"
-    r_font = fit_single_line(draw, range_text, inner_w, start_size=max(18, int(round(w * 0.044))), min_size=12, bold=True)
-    draw.text((pad, fy), range_text, font=r_font, fill=WHITE)
-    fy += int(round(line_height(draw, r_font) * 1.35))
+    as_seen = result.get("as_seen")
+    corrected = result.get("corrected")
+    if isinstance(as_seen, dict) and isinstance(corrected, dict):
+        s_unit = as_seen.get("unit") or unit
+        c_unit = corrected.get("unit") or unit
+        line1 = f"As seen: {fmt_num(as_seen.get('mid'))} {s_unit} ({fmt_num(as_seen.get('low'))} to {fmt_num(as_seen.get('high'))})"
+        c_label = "Barefoot estimate" if "barefoot" in str(result.get("quantity", "")).lower() else "Corrected estimate"
+        line2 = f"{c_label}: {fmt_num(corrected.get('mid'))} {c_unit} ({fmt_num(corrected.get('low'))} to {fmt_num(corrected.get('high'))})"
+        f1 = fit_single_line(draw, line1, inner_w, start_size=max(16, int(round(w * 0.034))), min_size=12, bold=True)
+        draw.text((pad, fy), line1, font=f1, fill=MUTED)
+        fy += int(round(line_height(draw, f1) * 1.28))
+        f2 = fit_single_line(draw, line2, inner_w, start_size=max(18, int(round(w * 0.038))), min_size=12, bold=True)
+        draw.text((pad, fy), line2, font=f2, fill=WHITE)
+        fy += int(round(line_height(draw, f2) * 1.32))
+    else:
+        range_text = f"{est_str}{unit_suffix} ({lo_str} to {hi_str})"
+        r_font = fit_single_line(draw, range_text, inner_w, start_size=max(18, int(round(w * 0.044))), min_size=12, bold=True)
+        draw.text((pad, fy), range_text, font=r_font, fill=WHITE)
+        fy += int(round(line_height(draw, r_font) * 1.35))
 
     orig = result.get("original_result")
     if result.get("post_reveal") and isinstance(orig, dict):

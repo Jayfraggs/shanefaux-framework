@@ -8,8 +8,22 @@ from investigate import witnesses  # noqa: E402
 
 def test_same_door_not_independent_and_single_witness_cap():
     ws = [
-        {"id": "w1", "reference": "door", "method": "plane", "frame": "f1", "horizon": 360, "points": {"ref_top": [10, 20]}},
-        {"id": "w2", "reference": "door", "method": "depth", "frame": "f2", "horizon": 365, "points": {"ref_top": [12, 22]}},
+        {
+            "id": "w1",
+            "reference": "door",
+            "method": "plane",
+            "frame": "f1",
+            "horizon": 360,
+            "points": {"ref_top": [10, 20]},
+        },
+        {
+            "id": "w2",
+            "reference": "door",
+            "method": "depth",
+            "frame": "f2",
+            "horizon": 365,
+            "points": {"ref_top": [12, 22]},
+        },
     ]
     res = witnesses.plan_witnesses(ws)
     assert res["pairs"][0]["independent"] is False

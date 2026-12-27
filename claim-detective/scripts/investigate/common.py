@@ -1,4 +1,5 @@
 """Shared case-folder, hashing, and append-only logging helpers for investigator mode."""
+
 import datetime as dt
 import hashlib
 import json

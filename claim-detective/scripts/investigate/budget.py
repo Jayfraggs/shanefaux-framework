@@ -5,9 +5,9 @@ Turns a measured 'as seen' interval into a corrected estimate with a waterfall t
 Uses 4000 seeded Monte Carlo draws, shared random draws per `group`, and rejects
 double-counted terms already declared in `includes[]`.
 """
+
 import argparse
 import json
-import math
 import random
 import sys
 from pathlib import Path
@@ -128,34 +128,43 @@ def run_budget(spec, n=4000, seed=1):
         us = group_draws[key]
         nxt = [apply_term(v, t, u) for v, u in zip(curr, us)]
         n_lo, n_mid, n_hi = percentiles(nxt)
-        waterfall.append({
-            "id": t["id"],
-            "op": t["op"],
-            "low": float(t["low"]),
-            "high": float(t["high"]),
-            "group": t.get("group"),
-            "evidence": t.get("evidence", "unknown"),
-            "source": t.get("source", "assumption"),
-            "basis": t.get("basis", ""),
-            "typical_shift": n_mid - prev_mid,
-            "width_added": (n_hi - n_lo) - (prev_hi - prev_lo),
-            "after_low": n_lo,
-            "after_mid": n_mid,
-            "after_high": n_hi,
-        })
+        waterfall.append(
+            {
+                "id": t["id"],
+                "op": t["op"],
+                "low": float(t["low"]),
+                "high": float(t["high"]),
+                "group": t.get("group"),
+                "evidence": t.get("evidence", "unknown"),
+                "source": t.get("source", "assumption"),
+                "basis": t.get("basis", ""),
+                "typical_shift": n_mid - prev_mid,
+                "width_added": (n_hi - n_lo) - (prev_hi - prev_lo),
+                "after_low": n_lo,
+                "after_mid": n_mid,
+                "after_high": n_hi,
+            }
+        )
         curr = nxt
         prev_lo, prev_mid, prev_hi = n_lo, n_mid, n_hi
 
     corr_lo, corr_mid, corr_hi = prev_lo, prev_mid, prev_hi
     point_sources = spec.get("point_sources")
-    verd = "CANT_TELL" if force_cant_tell else compute_verdict(corr_lo, corr_mid, corr_hi, claim, point_sources=point_sources)
+    verd = (
+        "CANT_TELL"
+        if force_cant_tell
+        else compute_verdict(corr_lo, corr_mid, corr_hi, claim, point_sources=point_sources)
+    )
     if force_cant_tell and "cannot determine height" not in " ".join(warnings).lower():
         warnings.append("forced CANT_TELL by missing required visibility")
 
-    assumptions = list(spec.get("assumptions") or [
-        "correction ranges are starting assumptions unless cited otherwise",
-        "terms in the same group share one random draw to avoid double counting",
-    ])
+    assumptions = list(
+        spec.get("assumptions")
+        or [
+            "correction ranges are starting assumptions unless cited otherwise",
+            "terms in the same group share one random draw to avoid double counting",
+        ]
+    )
     for t in terms:
         if t.get("source", "assumption") == "assumption":
             assumptions.append(f"{t['id']}: {t['low']}..{t['high']} ({t['op']}, source=assumption)")
@@ -170,7 +179,12 @@ def run_budget(spec, n=4000, seed=1):
         "unit": unit,
         "claim": claim,
         "verdict": verd,
-        "as_seen": {"low": float(observed["low"]), "mid": float(observed["mid"]), "high": float(observed["high"]), "unit": unit},
+        "as_seen": {
+            "low": float(observed["low"]),
+            "mid": float(observed["mid"]),
+            "high": float(observed["high"]),
+            "unit": unit,
+        },
         "corrected": {"low": float(corr_lo), "mid": float(corr_mid), "high": float(corr_hi), "unit": unit},
         "includes": list(includes),
         "waterfall": waterfall,
@@ -207,11 +221,15 @@ def main():
         seen = res["as_seen"]
         corr = res["corrected"]
         print(f"As seen:           {seen['mid']:.2f} {seen['unit']} ({seen['low']:.2f} to {seen['high']:.2f})")
-        print(f"Corrected ({res['quantity']}): {corr['mid']:.2f} {corr['unit']} ({corr['low']:.2f} to {corr['high']:.2f})")
+        print(
+            f"Corrected ({res['quantity']}): {corr['mid']:.2f} {corr['unit']} ({corr['low']:.2f} to {corr['high']:.2f})"
+        )
         if res["waterfall"]:
             print("Waterfall:")
             for row in res["waterfall"]:
-                print(f"  {row['id']:<18} {row['op']:<8} {row['low']}..{row['high']}  shift={row['typical_shift']:+.2f}  dWidth={row['width_added']:+.2f}  [{row['evidence']}]")
+                print(
+                    f"  {row['id']:<18} {row['op']:<8} {row['low']}..{row['high']}  shift={row['typical_shift']:+.2f}  dWidth={row['width_added']:+.2f}  [{row['evidence']}]"
+                )
         if res["claim"] is not None:
             print(f"Verdict: {res['verdict']} (claim {res['claim']:g})")
 

@@ -34,41 +34,83 @@ def run_full_case(tmp_path, name, claim, obs_lo, obs_mid, obs_hi, cl_answers, im
 
     # 1. Seal claim
     r_seal = run_cli(
-        str(INV / "blind.py"), "seal",
-        "--case-dir", str(case_dir), "--claim", str(claim), "--unit", "cm", "--media", str(img),
+        str(INV / "blind.py"),
+        "seal",
+        "--case-dir",
+        str(case_dir),
+        "--claim",
+        str(claim),
+        "--unit",
+        "cm",
+        "--media",
+        str(img),
     )
     assert r_seal.returncode == 0, r_seal.stderr
 
     # 2. Blind measure (confirmed points)
     pts_file = case_dir / "pts_in.json"
-    pts_file.write_text(json.dumps({
-        "points": {
-            "ref_top": {"xy": [100, 50], "source": "confirmed"},
-            "ref_base": {"xy": [100, 750], "source": "confirmed"},
-            "top": {"xy": [400, 90], "source": "confirmed"},
-            "base": {"xy": [400, 750], "source": "confirmed"},
-        }
-    }), encoding="utf-8")
+    pts_file.write_text(
+        json.dumps(
+            {
+                "points": {
+                    "ref_top": {"xy": [100, 50], "source": "confirmed"},
+                    "ref_base": {"xy": [100, 750], "source": "confirmed"},
+                    "top": {"xy": [400, 90], "source": "confirmed"},
+                    "base": {"xy": [400, 750], "source": "confirmed"},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
 
     # 3. Lock
     r_lock = run_cli(
-        str(INV / "blind.py"), "lock", "--case-dir", str(case_dir),
-        "--points", str(pts_file), "--method", "plane", "--ref", "200",
+        str(INV / "blind.py"),
+        "lock",
+        "--case-dir",
+        str(case_dir),
+        "--points",
+        str(pts_file),
+        "--method",
+        "plane",
+        "--ref",
+        "200",
     )
     assert r_lock.returncode == 0, r_lock.stderr
 
     # 4. Run raw measurement JSON & reveal
     raw_run = tmp_path / f"{name}_raw.json"
-    raw_run.write_text(json.dumps({
-        "schema": 1, "method": "plane", "estimate": obs_mid, "low": obs_lo, "high": obs_hi,
-        "unit": "cm", "assumptions": ["same distance"], "warnings": [],
-        "points": {"ref_top": [100, 50], "ref_base": [100, 750], "top": [400, 90], "base": [400, 750]},
-        "point_sources": {"top": "confirmed", "base": "confirmed"},
-    }), encoding="utf-8")
+    raw_run.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "method": "plane",
+                "estimate": obs_mid,
+                "low": obs_lo,
+                "high": obs_hi,
+                "unit": "cm",
+                "assumptions": ["same distance"],
+                "warnings": [],
+                "points": {"ref_top": [100, 50], "ref_base": [100, 750], "top": [400, 90], "base": [400, 750]},
+                "point_sources": {"top": "confirmed", "base": "confirmed"},
+            }
+        ),
+        encoding="utf-8",
+    )
     r_rev = run_cli(
-        str(INV / "blind.py"), "reveal", "--case-dir", str(case_dir), "--run", str(raw_run),
-        "--intake-session", "s-in", "--measurer-session", "s-me",
-        "--task", "measure the standing figure against the door", "--json",
+        str(INV / "blind.py"),
+        "reveal",
+        "--case-dir",
+        str(case_dir),
+        "--run",
+        str(raw_run),
+        "--intake-session",
+        "s-in",
+        "--measurer-session",
+        "s-me",
+        "--task",
+        "measure the standing figure against the door",
+        "--json",
     )
     assert r_rev.returncode == 0, r_rev.stderr
 
@@ -93,10 +135,31 @@ def run_full_case(tmp_path, name, claim, obs_lo, obs_mid, obs_hi, cl_answers, im
     (case_dir / "flips.json").write_text(json.dumps(f_res, indent=2), encoding="utf-8")
 
     # 7. Witnesses + Theory board
-    (case_dir / "witnesses.json").write_text(json.dumps([
-        {"id": "w1", "reference": "door", "frame": "f1", "low": obs_lo, "estimate": obs_mid, "high": obs_hi, "unit": "cm"},
-        {"id": "w2", "reference": "brick", "frame": "f2", "low": obs_lo, "estimate": obs_mid, "high": obs_hi, "unit": "cm"},
-    ]), encoding="utf-8")
+    (case_dir / "witnesses.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id": "w1",
+                    "reference": "door",
+                    "frame": "f1",
+                    "low": obs_lo,
+                    "estimate": obs_mid,
+                    "high": obs_hi,
+                    "unit": "cm",
+                },
+                {
+                    "id": "w2",
+                    "reference": "brick",
+                    "frame": "f2",
+                    "low": obs_lo,
+                    "estimate": obs_mid,
+                    "high": obs_hi,
+                    "unit": "cm",
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
     theories.init_board(case_dir)
 
     # 8. Report & card
@@ -105,7 +168,9 @@ def run_full_case(tmp_path, name, claim, obs_lo, obs_mid, obs_hi, cl_answers, im
     card_res = {**b_res, "blind_status": "blind", "robustness": f_res["robustness"]}
     card_in = tmp_path / f"{name}_card_in.json"
     card_in.write_text(json.dumps(card_res), encoding="utf-8")
-    rc = run_cli(str(SCRIPTS / "card.py"), "--image", str(img), "--result", str(card_in), "--out", str(case_dir / "card.png"))
+    rc = run_cli(
+        str(SCRIPTS / "card.py"), "--image", str(img), "--result", str(card_in), "--out", str(case_dir / "card.png")
+    )
     assert rc.returncode == 0, rc.stderr
 
     st = orchestrator.evaluate_status(case_dir)
@@ -115,8 +180,14 @@ def run_full_case(tmp_path, name, claim, obs_lo, obs_mid, obs_hi, cl_answers, im
 
 def test_e2e_true_false_and_hidden_feet_cant_tell(tmp_path):
     clean_cl = {
-        "feet_visible": "seen", "floor_contact_visible": "seen", "footwear": "barefoot",
-        "hair": "none", "headwear": "none", "knees_straight": "seen", "weight_both_feet": "seen", "head_level": "seen",
+        "feet_visible": "seen",
+        "floor_contact_visible": "seen",
+        "footwear": "barefoot",
+        "hair": "none",
+        "headwear": "none",
+        "knees_straight": "seen",
+        "weight_both_feet": "seen",
+        "head_level": "seen",
     }
     b_true, _, _ = run_full_case(tmp_path, "case_true", 180.0, 179.0, 180.0, 181.0, clean_cl)
     assert b_true["verdict"] == "TRUE"
@@ -125,8 +196,10 @@ def test_e2e_true_false_and_hidden_feet_cant_tell(tmp_path):
     assert b_false["verdict"] == "FALSE"
 
     hidden_cl = {
-        "feet_visible": "not_visible", "floor_contact_visible": "not_visible",
-        "footwear": "not_visible", "hair": "not_visible",
+        "feet_visible": "not_visible",
+        "floor_contact_visible": "not_visible",
+        "footwear": "not_visible",
+        "hair": "not_visible",
     }
     b_ct, _, _ = run_full_case(tmp_path, "case_hidden", 200.0, 179.0, 180.0, 181.0, hidden_cl)
     assert b_ct["verdict"] == "CANT_TELL"
@@ -139,6 +212,7 @@ def test_red_team_attempts_blocked():
 
     # 2. Unconfirmed auto points -> forced CANT_TELL even with extreme claim
     from measure import verdict as mv
+
     assert mv(179.0, 180.0, 181.0, 250.0, point_sources={"top": "auto"}) == "CANT_TELL"
 
     # 3. Missing second reference -> single_witness & FRAGILE cap

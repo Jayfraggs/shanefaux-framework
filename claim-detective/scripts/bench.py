@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Benchmark runner and comparator for claim-detective measurement tools."""
+
 import argparse
 import datetime as dt
 import json
@@ -63,7 +64,9 @@ def build_command(measure_script, case, cases_dir=None):
         corners_str = " ".join(fmt_point(pt) for pt in args["corners"])
         measure_str = " ".join(fmt_point(pt) for pt in args["measure"])
         cmd = [
-            sys.executable, str(rectify_script), "--json",
+            sys.executable,
+            str(rectify_script),
+            "--json",
             f"--image={img_path}",
             f"--corners={corners_str}",
             f"--width={args['width']}",
@@ -147,9 +150,7 @@ def compute_metrics(records):
     verdict_checked = [r for r in succeeded if r.get("expected_verdict") is not None]
     verdict_ok = [r for r in verdict_checked if r["verdict"] == r["expected_verdict"]]
     false_confident = sum(
-        1
-        for r in verdict_checked
-        if r["verdict"] in ("TRUE", "FALSE") and r["verdict"] != r["expected_verdict"]
+        1 for r in verdict_checked if r["verdict"] in ("TRUE", "FALSE") and r["verdict"] != r["expected_verdict"]
     )
     return {
         "count": len(records),
@@ -343,7 +344,10 @@ def cmd_compare(a):
 
     print(f"Compare: {a.old} -> {a.new}")
     print(f"  false_confident:      {om['false_confident']} -> {nm['false_confident']} (delta {fc_delta:+d})")
-    print(f"  median_abs_pct_error: {fmt_pct(med_old)} -> {fmt_pct(med_new)}" + (f" (delta {med_delta:+.2f} pp)" if med_delta is not None else ""))
+    print(
+        f"  median_abs_pct_error: {fmt_pct(med_old)} -> {fmt_pct(med_new)}"
+        + (f" (delta {med_delta:+.2f} pp)" if med_delta is not None else "")
+    )
     print(f"  worst_abs_pct_error:  {fmt_pct(om['worst_abs_pct_error'])} -> {fmt_pct(nm['worst_abs_pct_error'])}")
     print(f"  coverage:             {fmt_share(om['coverage'])} -> {fmt_share(nm['coverage'])}")
     print(f"  verdict_accuracy:     {fmt_share(om['verdict_accuracy'])} -> {fmt_share(nm['verdict_accuracy'])}")

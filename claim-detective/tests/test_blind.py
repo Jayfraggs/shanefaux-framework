@@ -27,9 +27,21 @@ def make_points(path, top_y=90, base_y=848):
 
 def make_run(path, top_y=90, base_y=848):
     r = run_cli(
-        str(MEASURE), "plane", "--json", "--unit", "in",
-        "--ref", "80", "--ref-top", "100,50", "--ref-base", "100,850",
-        "--top", f"400,{top_y}", "--base", f"400,{base_y}",
+        str(MEASURE),
+        "plane",
+        "--json",
+        "--unit",
+        "in",
+        "--ref",
+        "80",
+        "--ref-top",
+        "100,50",
+        "--ref-base",
+        "100,850",
+        "--top",
+        f"400,{top_y}",
+        "--base",
+        f"400,{base_y}",
     )
     assert r.returncode == 0, r.stderr
     path.write_text(r.stdout, encoding="utf-8")
@@ -64,10 +76,25 @@ def test_edited_claim_and_edited_points_detected(tmp_path):
     make_run(run_f)
 
     assert run_cli(str(BLIND), "seal", "--case-dir", str(c1), "--claim", "79", "--unit", "in").returncode == 0
-    assert run_cli(
-        str(BLIND), "lock", "--case-dir", str(c1), "--points", str(pts),
-        "--method", "plane", "--ref", "80", "--tol", "0.02", "--err", "3",
-    ).returncode == 0
+    assert (
+        run_cli(
+            str(BLIND),
+            "lock",
+            "--case-dir",
+            str(c1),
+            "--points",
+            str(pts),
+            "--method",
+            "plane",
+            "--ref",
+            "80",
+            "--tol",
+            "0.02",
+            "--err",
+            "3",
+        ).returncode
+        == 0
+    )
     sealed = json.loads((c1 / "sealed.json").read_text(encoding="utf-8"))
     sealed["claim"] = 75.8
     (c1 / "sealed.json").write_text(json.dumps(sealed), encoding="utf-8")
@@ -79,10 +106,25 @@ def test_edited_claim_and_edited_points_detected(tmp_path):
     # 2. Tampered points.json after lock
     c2 = tmp_path / "cases" / "tamper_points"
     assert run_cli(str(BLIND), "seal", "--case-dir", str(c2), "--claim", "79", "--unit", "in").returncode == 0
-    assert run_cli(
-        str(BLIND), "lock", "--case-dir", str(c2), "--points", str(pts),
-        "--method", "plane", "--ref", "80", "--tol", "0.02", "--err", "3",
-    ).returncode == 0
+    assert (
+        run_cli(
+            str(BLIND),
+            "lock",
+            "--case-dir",
+            str(c2),
+            "--points",
+            str(pts),
+            "--method",
+            "plane",
+            "--ref",
+            "80",
+            "--tol",
+            "0.02",
+            "--err",
+            "3",
+        ).returncode
+        == 0
+    )
     p_rec = json.loads((c2 / "points.json").read_text(encoding="utf-8"))
     p_rec["points"]["top"]["xy"] = [400, 60]
     (c2 / "points.json").write_text(json.dumps(p_rec), encoding="utf-8")
@@ -110,11 +152,31 @@ def test_full_blind_flow_and_immutable_post_reveal(tmp_path):
     r2_data["post_reveal"] = False
     run2.write_text(json.dumps(r2_data), encoding="utf-8")
 
-    assert run_cli(str(BLIND), "seal", "--case-dir", str(case_dir), "--claim", "79", "--unit", "in", "--media", str(img)).returncode == 0
-    assert run_cli(
-        str(BLIND), "lock", "--case-dir", str(case_dir), "--points", str(pts),
-        "--method", "plane", "--ref", "80", "--tol", "0.02", "--err", "3",
-    ).returncode == 0
+    assert (
+        run_cli(
+            str(BLIND), "seal", "--case-dir", str(case_dir), "--claim", "79", "--unit", "in", "--media", str(img)
+        ).returncode
+        == 0
+    )
+    assert (
+        run_cli(
+            str(BLIND),
+            "lock",
+            "--case-dir",
+            str(case_dir),
+            "--points",
+            str(pts),
+            "--method",
+            "plane",
+            "--ref",
+            "80",
+            "--tol",
+            "0.02",
+            "--err",
+            "3",
+        ).returncode
+        == 0
+    )
 
     r_rev1 = run_cli(str(BLIND), "reveal", "--case-dir", str(case_dir), "--run", str(run1), "--json")
     assert r_rev1.returncode == 0, r_rev1.stderr
@@ -126,8 +188,21 @@ def test_full_blind_flow_and_immutable_post_reveal(tmp_path):
 
     # Post-reveal lock creates a new post_reveal run without overwriting original lock.
     r_lock2 = run_cli(
-        str(BLIND), "lock", "--case-dir", str(case_dir), "--points", str(pts2),
-        "--method", "plane", "--ref", "80", "--tol", "0.02", "--err", "3", "--json",
+        str(BLIND),
+        "lock",
+        "--case-dir",
+        str(case_dir),
+        "--points",
+        str(pts2),
+        "--method",
+        "plane",
+        "--ref",
+        "80",
+        "--tol",
+        "0.02",
+        "--err",
+        "3",
+        "--json",
     )
     assert r_lock2.returncode == 0, r_lock2.stderr
     assert json.loads(r_lock2.stdout)["post_reveal"] is True

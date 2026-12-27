@@ -87,14 +87,16 @@ def test_sharp_and_exact_extract(tmp_path):
             for r_i in range(0, 240, 16):
                 for c_i in range(0, 320, 16):
                     if ((r_i // 16) + (c_i // 16)) % 2 == 0:
-                        img[r_i:r_i + 16, c_i:c_i + 16] = 250
+                        img[r_i : r_i + 16, c_i : c_i + 16] = 250
         else:
             img = cv2.GaussianBlur(img, (15, 15), 5)
         frames.append(img)
     write_clip(clip, frames, fps=30.0)
 
     out_dir = tmp_path / "frames"
-    r_s = run_cli(str(VIDEO), "sharp", str(clip), "--start", "0", "--end", "1", "--top", "3", "--out", str(out_dir), "--json")
+    r_s = run_cli(
+        str(VIDEO), "sharp", str(clip), "--start", "0", "--end", "1", "--top", "3", "--out", str(out_dir), "--json"
+    )
     assert r_s.returncode == 0, r_s.stderr
     sdata = json.loads(r_s.stdout)
     assert len(sdata["frames"]) == 3
@@ -118,7 +120,7 @@ def test_falling_dot_recovers_gravity_within_3_pct(tmp_path):
     frames = []
     for i in range(25):  # 0..24 => t = 0..0.8s, drop = 0.5*9.81*0.64 = 3.14 m = 314 px
         t = i / fps
-        y = y0 + 0.5 * G * (t ** 2) * px_per_m
+        y = y0 + 0.5 * G * (t**2) * px_per_m
         img = np.full((480, 640, 3), 220, dtype=np.uint8)
         draw_target(img, x0, y)
         frames.append(img)
@@ -127,10 +129,20 @@ def test_falling_dot_recovers_gravity_within_3_pct(tmp_path):
     csv_path = tmp_path / "fall_track.csv"
     overlay_path = tmp_path / "fall_overlay.png"
     r_t = run_cli(
-        str(VIDEO), "track", str(clip),
-        "--start-frame", "0", "--end-frame", "24",
-        "--point", f"{x0},{y0}", "--out", str(csv_path),
-        "--overlay", str(overlay_path), "--json",
+        str(VIDEO),
+        "track",
+        str(clip),
+        "--start-frame",
+        "0",
+        "--end-frame",
+        "24",
+        "--point",
+        f"{x0},{y0}",
+        "--out",
+        str(csv_path),
+        "--overlay",
+        str(overlay_path),
+        "--json",
     )
     assert r_t.returncode == 0, r_t.stderr
     tdata = json.loads(r_t.stdout)
@@ -139,9 +151,16 @@ def test_falling_dot_recovers_gravity_within_3_pct(tmp_path):
     assert overlay_path.is_file()
 
     r_m = run_cli(
-        str(VIDEO), "motion", str(csv_path),
-        "--scale-ref-px", str(px_per_m), "--scale-ref-len", "1.0",
-        "--fit", "fall", "--json",
+        str(VIDEO),
+        "motion",
+        str(csv_path),
+        "--scale-ref-px",
+        str(px_per_m),
+        "--scale-ref-len",
+        "1.0",
+        "--fit",
+        "fall",
+        "--json",
     )
     assert r_m.returncode == 0, r_m.stderr
     mdata = json.loads(r_m.stdout)
@@ -152,9 +171,16 @@ def test_falling_dot_recovers_gravity_within_3_pct(tmp_path):
 
     # Wrong scale must trigger honesty warning naming all five causes.
     r_bad = run_cli(
-        str(VIDEO), "motion", str(csv_path),
-        "--scale-ref-px", str(px_per_m * 0.5), "--scale-ref-len", "1.0",
-        "--fit", "fall", "--json",
+        str(VIDEO),
+        "motion",
+        str(csv_path),
+        "--scale-ref-px",
+        str(px_per_m * 0.5),
+        "--scale-ref-len",
+        "1.0",
+        "--fit",
+        "fall",
+        "--json",
     )
     assert r_bad.returncode == 0
     bdata = json.loads(r_bad.stdout)
@@ -180,16 +206,30 @@ def test_constant_horizontal_speed_within_2_pct(tmp_path):
 
     csv_path = tmp_path / "horiz_track.csv"
     r_t = run_cli(
-        str(VIDEO), "track", str(clip),
-        "--start-frame", "0", "--end-frame", "24",
-        "--point", f"{x0},{y0}", "--out", str(csv_path), "--json",
+        str(VIDEO),
+        "track",
+        str(clip),
+        "--start-frame",
+        "0",
+        "--end-frame",
+        "24",
+        "--point",
+        f"{x0},{y0}",
+        "--out",
+        str(csv_path),
+        "--json",
     )
     assert r_t.returncode == 0, r_t.stderr
     assert json.loads(r_t.stdout)["lost"] is False
 
     r_m = run_cli(
-        str(VIDEO), "motion", str(csv_path),
-        "--scale-ref-px", str(px_per_m), "--scale-ref-len", "1.0",
+        str(VIDEO),
+        "motion",
+        str(csv_path),
+        "--scale-ref-px",
+        str(px_per_m),
+        "--scale-ref-len",
+        "1.0",
         "--json",
     )
     assert r_m.returncode == 0, r_m.stderr
@@ -221,9 +261,18 @@ def test_shaking_camera_warns_and_refuses_without_stabilize(tmp_path):
     x0, y0 = 150.0, 186.0
     csv_raw = tmp_path / "shake_raw.csv"
     r_t = run_cli(
-        str(VIDEO), "track", str(clip),
-        "--start-frame", "0", "--end-frame", "19",
-        "--point", f"{x0},{y0}", "--out", str(csv_raw), "--json",
+        str(VIDEO),
+        "track",
+        str(clip),
+        "--start-frame",
+        "0",
+        "--end-frame",
+        "19",
+        "--point",
+        f"{x0},{y0}",
+        "--out",
+        str(csv_raw),
+        "--json",
     )
     assert r_t.returncode == 0, r_t.stderr
     tdata = json.loads(r_t.stdout)
@@ -233,8 +282,13 @@ def test_shaking_camera_warns_and_refuses_without_stabilize(tmp_path):
 
     # motion without stabilization must refuse with exit code 2.
     r_refuse = run_cli(
-        str(VIDEO), "motion", str(csv_raw),
-        "--scale-ref-px", str(px_per_m), "--scale-ref-len", "1.0",
+        str(VIDEO),
+        "motion",
+        str(csv_raw),
+        "--scale-ref-px",
+        str(px_per_m),
+        "--scale-ref-len",
+        "1.0",
     )
     assert r_refuse.returncode == 2
     assert "camera movement" in r_refuse.stderr.lower()
@@ -242,17 +296,33 @@ def test_shaking_camera_warns_and_refuses_without_stabilize(tmp_path):
     # Re-track with --stabilize -> motion succeeds.
     csv_stab = tmp_path / "shake_stab.csv"
     r_ts = run_cli(
-        str(VIDEO), "track", str(clip),
-        "--start-frame", "0", "--end-frame", "19",
-        "--point", f"{x0},{y0}", "--out", str(csv_stab), "--stabilize", "--json",
+        str(VIDEO),
+        "track",
+        str(clip),
+        "--start-frame",
+        "0",
+        "--end-frame",
+        "19",
+        "--point",
+        f"{x0},{y0}",
+        "--out",
+        str(csv_stab),
+        "--stabilize",
+        "--json",
     )
     assert r_ts.returncode == 0, r_ts.stderr
     tsdata = json.loads(r_ts.stdout)
     assert tsdata["stabilized"] is True
 
     r_ms = run_cli(
-        str(VIDEO), "motion", str(csv_stab),
-        "--scale-ref-px", str(px_per_m), "--scale-ref-len", "1.0", "--json",
+        str(VIDEO),
+        "motion",
+        str(csv_stab),
+        "--scale-ref-px",
+        str(px_per_m),
+        "--scale-ref-len",
+        "1.0",
+        "--json",
     )
     assert r_ms.returncode == 0, r_ms.stderr
     msdata = json.loads(r_ms.stdout)
@@ -272,9 +342,18 @@ def test_object_leaving_frame_reports_lost(tmp_path):
 
     csv_path = tmp_path / "leave.csv"
     r_t = run_cli(
-        str(VIDEO), "track", str(clip),
-        "--start-frame", "0", "--end-frame", "19",
-        "--point", "220,120", "--out", str(csv_path), "--json",
+        str(VIDEO),
+        "track",
+        str(clip),
+        "--start-frame",
+        "0",
+        "--end-frame",
+        "19",
+        "--point",
+        "220,120",
+        "--out",
+        str(csv_path),
+        "--json",
     )
     assert r_t.returncode == 0, r_t.stderr
     tdata = json.loads(r_t.stdout)

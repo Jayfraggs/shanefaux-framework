@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Blind-measuring leak checker, caption masker, and role-separation evaluator (Pack 8.6b)."""
+
 import argparse
 import json
 import re
@@ -10,16 +11,44 @@ from PIL import Image, ImageDraw
 
 NUMBER_PATTERNS = [
     ("height-imperial", re.compile(r"(?<!\w)\d+\s*['\u2019]\s*(?:\d+\s*[\"”\u201d]?)?")),
-    ("number-with-unit", re.compile(r"(?<!\w)\d+(?:\.\d+)?\s*(?:cm|mm|m|in|inch|inches|ft|foot|feet|kg|lb|lbs|mph|km/h|m/s|deg|°|%)\b", re.IGNORECASE)),
+    (
+        "number-with-unit",
+        re.compile(
+            r"(?<!\w)\d+(?:\.\d+)?\s*(?:cm|mm|m|in|inch|inches|ft|foot|feet|kg|lb|lbs|mph|km/h|m/s|deg|°|%)\b",
+            re.IGNORECASE,
+        ),
+    ),
     ("number", re.compile(r"(?<!\w)\d+(?:\.\d+)?(?!\w)")),
 ]
 
 BIASED_WORDS = [
-    "tall", "short", "huge", "tiny", "giant", "massive", "enormous",
-    "fake", "hoax", "real", "lie", "lying", "busted", "debunk", "debunked",
-    "impossible", "extraordinary", "crazy", "insane", "unbelievable",
-    "exaggerated", "overstated", "understated", "claim", "claimed",
-    "supposedly", "allegedly",
+    "tall",
+    "short",
+    "huge",
+    "tiny",
+    "giant",
+    "massive",
+    "enormous",
+    "fake",
+    "hoax",
+    "real",
+    "lie",
+    "lying",
+    "busted",
+    "debunk",
+    "debunked",
+    "impossible",
+    "extraordinary",
+    "crazy",
+    "insane",
+    "unbelievable",
+    "exaggerated",
+    "overstated",
+    "understated",
+    "claim",
+    "claimed",
+    "supposedly",
+    "allegedly",
 ]
 
 BIASED_RE = re.compile(r"\b(" + "|".join(re.escape(w) for w in BIASED_WORDS) + r")\b", re.IGNORECASE)

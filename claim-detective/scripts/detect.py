@@ -11,6 +11,7 @@ Core rule:
 - Unconfirmed ("auto") points MUST force verdict to CANT_TELL downstream.
 - Only human input marks points confirmed via `detect.py confirm`.
 """
+
 import argparse
 import json
 import math
@@ -90,6 +91,7 @@ def keep_click_component(mask, click_xy):
         return bin_mask
 
     import cv2
+
     num_labels, labels = cv2.connectedComponents(bin_mask, connectivity=8)
     cx = max(0, min(w - 1, int(round(click_xy[0]))))
     cy = max(0, min(h - 1, int(round(click_xy[1]))))
@@ -98,7 +100,7 @@ def keep_click_component(mask, click_xy):
     if target_label == 0:
         # Check small 5 px neighborhood if click landed right on mask edge.
         r = 5
-        patch = labels[max(0, cy - r):min(h, cy + r + 1), max(0, cx - r):min(w, cx + r + 1)]
+        patch = labels[max(0, cy - r) : min(h, cy + r + 1), max(0, cx - r) : min(w, cx + r + 1)]
         nonzero = patch[patch > 0]
         if nonzero.size == 0:
             return np.zeros_like(bin_mask)
@@ -169,13 +171,15 @@ def analyze_candidates(raw_candidates, primary_click):
             cand_warnings.append("base looks occluded or flat-cut; verify floor contact manually")
         if info["height_px"] < 50.0:
             cand_warnings.append(f"height under 50 px ({info['height_px']:.1f} px); low precision")
-        candidates.append({
-            "index": idx,
-            "score": float(item["score"]),
-            "mask": comp,
-            **info,
-            "warnings": cand_warnings,
-        })
+        candidates.append(
+            {
+                "index": idx,
+                "score": float(item["score"]),
+                "mask": comp,
+                **info,
+                "warnings": cand_warnings,
+            }
+        )
 
     if not candidates:
         raise ValueError("all candidate masks are empty or disconnected from the click point")
@@ -237,7 +241,7 @@ def sample_patch_median(depth_map, pt, radius=5):
     h, w = depth_map.shape[:2]
     cx = max(0, min(w - 1, int(round(pt[0]))))
     cy = max(0, min(h - 1, int(round(pt[1]))))
-    patch = depth_map[max(0, cy - radius):min(h, cy + radius + 1), max(0, cx - radius):min(w, cx + radius + 1)]
+    patch = depth_map[max(0, cy - radius) : min(h, cy + radius + 1), max(0, cx - radius) : min(w, cx + radius + 1)]
     finite = patch[np.isfinite(patch)]
     if finite.size == 0:
         raise ValueError(f"depth map has no finite values near ({pt[0]}, {pt[1]})")
@@ -315,12 +319,18 @@ def load_depth_backend(mode, models_dir, lock_path):
         with torch.inference_mode():
             outputs = model(**inputs)
         pred = outputs.predicted_depth
-        resized = torch.nn.functional.interpolate(
-            pred.unsqueeze(1),
-            size=(image_rgb.height, image_rgb.width),
-            mode="bicubic",
-            align_corners=False,
-        ).squeeze().cpu().numpy().astype(np.float64)
+        resized = (
+            torch.nn.functional.interpolate(
+                pred.unsqueeze(1),
+                size=(image_rgb.height, image_rgb.width),
+                mode="bicubic",
+                align_corners=False,
+            )
+            .squeeze()
+            .cpu()
+            .numpy()
+            .astype(np.float64)
+        )
         return resized
 
     return predict, key, device
@@ -370,6 +380,7 @@ def save_depth_preview(depth_map, points, labels, out_path):
         span = max(hi - lo, 1e-6)
         norm = np.clip((depth_map - lo) / span * 255.0, 0, 255).astype(np.uint8)
     import cv2
+
     heat_bgr = cv2.applyColorMap(norm, cv2.COLORMAP_INFERNO)
     heat_rgb = cv2.cvtColor(heat_bgr, cv2.COLOR_BGR2RGB)
     vis = Image.fromarray(heat_rgb, mode="RGB")
@@ -501,7 +512,9 @@ def run_depth_check(image_path, points, mode, focal_px, predict_fn, model_name, 
             resolved_focal = estimate_focal_px_from_exif(image_path, im.width, im.height)
         if resolved_focal is None or resolved_focal <= 0:
             effective_mode = "relative-fallback"
-            warnings.append("no focal length provided or found in EXIF; metric metres withheld (reporting ordering only)")
+            warnings.append(
+                "no focal length provided or found in EXIF; metric metres withheld (reporting ordering only)"
+            )
 
     distances_m = None
     ordering = []
@@ -513,14 +526,15 @@ def run_depth_check(image_path, points, mode, focal_px, predict_fn, model_name, 
         diff_pct = abs(p1 - p0) / max_d * 100.0
         if diff_pct > 10.0:
             warnings.append(
-                f"metric distances differ by {diff_pct:.1f}% (> 10%); "
-                "plane method is unreliable — use depth or rectify"
+                f"metric distances differ by {diff_pct:.1f}% (> 10%); plane method is unreliable — use depth or rectify"
             )
         labels = [f"{d:.2f}m" for d in distances_m]
         for i, d in enumerate(distances_m):
             ordering.append({"point": list(points[i]), "distance_m": d})
     else:
-        assumptions.append("relative outputs may be disparity and are not ratio-safe; use only for nearer/farther ordering")
+        assumptions.append(
+            "relative outputs may be disparity and are not ratio-safe; use only for nearer/farther ordering"
+        )
         # For DA V2 disparity (larger = nearer), report qualitative ordering without ratios or metres.
         min_v, max_v = min(raw_vals), max(raw_vals)
         for i, v in enumerate(raw_vals):
@@ -581,7 +595,11 @@ def cmd_segment(a):
     out_path = Path(a.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(res, indent=2) if a.json else f"Proposed points saved to {out_path} (unconfirmed; runtime {res['runtime_s']}s on {device})")
+    print(
+        json.dumps(res, indent=2)
+        if a.json
+        else f"Proposed points saved to {out_path} (unconfirmed; runtime {res['runtime_s']}s on {device})"
+    )
 
 
 def cmd_depth(a):
@@ -602,7 +620,11 @@ def cmd_depth(a):
     out_path = Path(a.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(res, indent=2) if a.json else f"Depth check saved to {out_path} (mode={res['mode']}, runtime {res['runtime_s']}s on {device})")
+    print(
+        json.dumps(res, indent=2)
+        if a.json
+        else f"Depth check saved to {out_path} (mode={res['mode']}, runtime {res['runtime_s']}s on {device})"
+    )
 
 
 def cmd_confirm(a):

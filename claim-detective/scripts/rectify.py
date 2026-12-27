@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Perspective correction (homography) measurement tool for claim-detective."""
+
 import argparse
 import json
 import math
@@ -16,6 +17,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 try:
     from measure import has_unconfirmed_points, load_point_sources, verdict as compute_verdict
 except ImportError:
+
     def has_unconfirmed_points(point_sources):
         vals = point_sources.values() if isinstance(point_sources, dict) else (point_sources or [])
         return any(str(v).strip().lower() == "auto" for v in vals if v is not None)
@@ -33,6 +35,7 @@ except ImportError:
         if (high - low) <= 0.1 * mid:
             return "TRUE"
         return "CANT_TELL"
+
 
 PLANE_ASSUMPTION = (
     "valid only for points ON this plane (e.g., a person standing in front of a wall is not on the wall plane)"
@@ -200,7 +203,9 @@ def check_wide_angle_exif(image_path):
         if fl_35 is not None:
             val = float(fl_35)
             if 0 < val < 24.0:
-                return f"wide-angle EXIF focal length ({val:.0f} mm eq < 24 mm); lens distortion may bend straight lines"
+                return (
+                    f"wide-angle EXIF focal length ({val:.0f} mm eq < 24 mm); lens distortion may bend straight lines"
+                )
             return None
 
         fl = exif_ifd.get(37386) or exif.get(37386)  # FocalLength
@@ -236,12 +241,15 @@ def save_preview(img_bgr, corners, width, height, p1, p2, m1, m2, dist_val, unit
         out_h = max(64, int(round((max_v - min_v + 2 * pad_v) * scale)))
 
     src = np.array(corners, dtype=np.float32)
-    dst = np.array([
-        [ox, oy],
-        [ox + width * scale, oy],
-        [ox + width * scale, oy + height * scale],
-        [ox, oy + height * scale],
-    ], dtype=np.float32)
+    dst = np.array(
+        [
+            [ox, oy],
+            [ox + width * scale, oy],
+            [ox + width * scale, oy + height * scale],
+            [ox, oy + height * scale],
+        ],
+        dtype=np.float32,
+    )
     H_px = cv2.getPerspectiveTransform(src, dst)
     flat = cv2.warpPerspective(img_bgr, H_px, (out_w, out_h))
 
@@ -301,8 +309,15 @@ def main():
         quad_area = validate_quad(a.corners, img_w=img_w, img_h=img_h, check_area=True)
         nominal_dist, m1, m2, _ = measure_homography(a.corners, a.width, a.height, a.measure[0], a.measure[1])
         (lo, mid, hi), valid_runs = simulate(
-            a.corners, a.width, a.height, a.measure[0], a.measure[1],
-            err=a.err, tol=a.tol, n=a.runs, seed=a.seed,
+            a.corners,
+            a.width,
+            a.height,
+            a.measure[0],
+            a.measure[1],
+            err=a.err,
+            tol=a.tol,
+            n=a.runs,
+            seed=a.seed,
         )
     except (ValueError, cv2.error) as exc:
         die(str(exc))

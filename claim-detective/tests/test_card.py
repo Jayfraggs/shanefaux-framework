@@ -21,9 +21,16 @@ def make_photo(path, w, h, exif_gps=False):
     # Simple floor / wall cues so overlays stand out.
     d.rectangle((0, int(h * 0.45), w, h), fill=(86, 78, 68))
     # Reference door on left
-    d.rectangle((int(w * 0.12), int(h * 0.15), int(w * 0.28), int(h * 0.85)), fill=(120, 96, 78), outline=(30, 30, 30), width=2)
+    d.rectangle(
+        (int(w * 0.12), int(h * 0.15), int(w * 0.28), int(h * 0.85)), fill=(120, 96, 78), outline=(30, 30, 30), width=2
+    )
     # Target silhouette on right
-    d.rectangle((int(w * 0.62), int(h * 0.22), int(w * 0.72), int(h * 0.85)), fill=(140, 145, 160), outline=(30, 30, 30), width=2)
+    d.rectangle(
+        (int(w * 0.62), int(h * 0.22), int(w * 0.72), int(h * 0.85)),
+        fill=(140, 145, 160),
+        outline=(30, 30, 30),
+        width=2,
+    )
     if exif_gps and path.suffix.lower() in (".jpg", ".jpeg"):
         exif = Image.Exif()
         exif[271] = "TestCamera"  # Make
@@ -94,8 +101,16 @@ def test_card_portrait_landscape_square_and_pixel_mapping(tmp_path, w, h):
     res_path.write_text(json.dumps(res), encoding="utf-8")
 
     r = run_cli(
-        str(CARD), "--image", str(img_path), "--result", str(res_path),
-        "--out", str(out_path), "--claim-text", "Door vs person", "--json",
+        str(CARD),
+        "--image",
+        str(img_path),
+        "--result",
+        str(res_path),
+        "--out",
+        str(out_path),
+        "--claim-text",
+        "Door vs person",
+        "--json",
     )
     assert r.returncode == 0, r.stderr
     meta = json.loads(r.stdout)
@@ -149,8 +164,17 @@ def test_card_long_claim_and_no_exif(tmp_path):
     res_path.write_text(json.dumps(res), encoding="utf-8")
 
     r = run_cli(
-        str(CARD), "--image", str(img_path), "--result", str(res_path),
-        "--out", str(out_path), "--claim-text", long_claim, "--size", "1080x1920",
+        str(CARD),
+        "--image",
+        str(img_path),
+        "--result",
+        str(res_path),
+        "--out",
+        str(out_path),
+        "--claim-text",
+        long_claim,
+        "--size",
+        "1080x1920",
     )
     assert r.returncode == 0, r.stderr
     out_img = Image.open(out_path)
@@ -166,9 +190,25 @@ def test_measure_to_card_end_to_end_and_bad_input(tmp_path):
     make_photo(img_path, 1000, 800)
 
     r_m = run_cli(
-        str(MEASURE), "depth", "--json", "--unit", "in",
-        "--ref", "80", "--ref-top", "200,120", "--ref-base", "200,680",
-        "--top", "670,176", "--base", "670,680", "--horizon", "360", "--claim", "79",
+        str(MEASURE),
+        "depth",
+        "--json",
+        "--unit",
+        "in",
+        "--ref",
+        "80",
+        "--ref-top",
+        "200,120",
+        "--ref-base",
+        "200,680",
+        "--top",
+        "670,176",
+        "--base",
+        "670,680",
+        "--horizon",
+        "360",
+        "--claim",
+        "79",
     )
     assert r_m.returncode == 0
     res_data = json.loads(r_m.stdout)
@@ -181,5 +221,7 @@ def test_measure_to_card_end_to_end_and_bad_input(tmp_path):
     assert out_path.is_file()
 
     # Bad input exits 2.
-    r_bad = run_cli(str(CARD), "--image", str(tmp_path / "missing.jpg"), "--result", str(res_path), "--out", str(out_path))
+    r_bad = run_cli(
+        str(CARD), "--image", str(tmp_path / "missing.jpg"), "--result", str(res_path), "--out", str(out_path)
+    )
     assert r_bad.returncode == 2

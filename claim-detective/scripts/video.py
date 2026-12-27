@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Video inspection, frame extraction, optical-flow tracking, and motion fitting for claim-detective."""
+
 import argparse
 import csv
 import json
@@ -18,6 +19,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 try:
     from measure import verdict as compute_verdict
 except ImportError:
+
     def compute_verdict(low, mid, high, claim):
         if claim is None:
             return None
@@ -123,8 +125,10 @@ def probe_timestamps(clip):
     data = run_ffprobe_json(
         clip,
         [
-            "-select_streams", "v:0",
-            "-show_entries", "frame=best_effort_timestamp_time,pts_time,pkt_dts_time",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "frame=best_effort_timestamp_time,pts_time,pkt_dts_time",
         ],
     )
     ts = []
@@ -328,11 +332,7 @@ def cmd_sharp(a):
         cur += 1
     cap.release()
 
-    frames_out = [
-        {"frame": i, "timestamp": t, "sharpness": s, "path": saved[i]}
-        for s, i, t in chosen
-        if i in saved
-    ]
+    frames_out = [{"frame": i, "timestamp": t, "sharpness": s, "path": saved[i]} for s, i, t in chosen if i in saved]
     res = {
         "schema": 1,
         "method": "video-sharp",
@@ -433,7 +433,7 @@ def save_contact_sheet(tiles, out_path, cols=4):
     sheet = np.zeros((rows * sh, cols * sw, 3), dtype=np.uint8)
     for idx, tile in enumerate(resized):
         r, c = divmod(idx, cols)
-        sheet[r * sh:(r + 1) * sh, c * sw:(c + 1) * sw] = tile
+        sheet[r * sh : (r + 1) * sh, c * sw : (c + 1) * sw] = tile
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(out_path), sheet)
 
@@ -509,20 +509,22 @@ def cmd_track(a):
                     bg_curr_pts = feats.astype(np.float32)
                     bg_ref_idx = np.arange(len(feats))
 
-                rows.append({
-                    "frame": idx,
-                    "timestamp": t,
-                    "x": float(x0),
-                    "y": float(y0),
-                    "raw_x": float(x0),
-                    "raw_y": float(y0),
-                    "bg_dx": 0.0,
-                    "bg_dy": 0.0,
-                    "bg_shift_px": 0.0,
-                    "fb_err": 0.0,
-                    "status": "ok",
-                    "stabilized": 0,
-                })
+                rows.append(
+                    {
+                        "frame": idx,
+                        "timestamp": t,
+                        "x": float(x0),
+                        "y": float(y0),
+                        "raw_x": float(x0),
+                        "raw_y": float(y0),
+                        "bg_dx": 0.0,
+                        "bg_dy": 0.0,
+                        "bg_shift_px": 0.0,
+                        "fb_err": 0.0,
+                        "status": "ok",
+                        "stabilized": 0,
+                    }
+                )
                 trail.append((float(x0), float(y0)))
                 vis = draw_track_marker(frame, trail, (x0, y0), idx, t)
                 if write_video:
@@ -557,14 +559,20 @@ def cmd_track(a):
             margin = 2.0
             if not (margin <= nx < w - margin and margin <= ny < h - margin):
                 lost_frame, lost_ts, lost_reason = idx, t, f"target left frame at ({nx:.1f}, {ny:.1f})"
-                vis = draw_track_marker(frame, trail, (max(0, min(w - 1, nx)), max(0, min(h - 1, ny))), idx, t, lost=True)
+                vis = draw_track_marker(
+                    frame, trail, (max(0, min(w - 1, nx)), max(0, min(h - 1, ny))), idx, t, lost=True
+                )
                 if write_video and writer:
                     writer.write(vis)
                 else:
                     tiles.append(vis)
                 break
             if fb_err > a.fb_thresh:
-                lost_frame, lost_ts, lost_reason = idx, t, f"forward-backward error {fb_err:.2f} px > {a.fb_thresh:.2f} px"
+                lost_frame, lost_ts, lost_reason = (
+                    idx,
+                    t,
+                    f"forward-backward error {fb_err:.2f} px > {a.fb_thresh:.2f} px",
+                )
                 vis = draw_track_marker(frame, trail, (nx, ny), idx, t, lost=True)
                 if write_video and writer:
                     writer.write(vis)
@@ -607,20 +615,22 @@ def cmd_track(a):
             curr_pt = next_pt
             prev_gray = gray
             trail.append((raw_x, raw_y))
-            rows.append({
-                "frame": idx,
-                "timestamp": t,
-                "x": adj_x,
-                "y": adj_y,
-                "raw_x": raw_x,
-                "raw_y": raw_y,
-                "bg_dx": bg_dx,
-                "bg_dy": bg_dy,
-                "bg_shift_px": bg_shift,
-                "fb_err": fb_err,
-                "status": "ok",
-                "stabilized": stab_flag,
-            })
+            rows.append(
+                {
+                    "frame": idx,
+                    "timestamp": t,
+                    "x": adj_x,
+                    "y": adj_y,
+                    "raw_x": raw_x,
+                    "raw_y": raw_y,
+                    "bg_dx": bg_dx,
+                    "bg_dy": bg_dy,
+                    "bg_shift_px": bg_shift,
+                    "fb_err": fb_err,
+                    "status": "ok",
+                    "stabilized": stab_flag,
+                }
+            )
             vis = draw_track_marker(frame, trail, (raw_x, raw_y), idx, t)
             if write_video and writer:
                 writer.write(vis)
@@ -638,9 +648,13 @@ def cmd_track(a):
     camera_shake = max_bg_shift > 3.0
     if camera_shake:
         if stabilized and not stabilize_failed:
-            warnings.append(f"camera movement detected ({max_bg_shift:.1f} px > 3 px); background stabilization applied")
+            warnings.append(
+                f"camera movement detected ({max_bg_shift:.1f} px > 3 px); background stabilization applied"
+            )
         else:
-            warnings.append(f"camera movement detected ({max_bg_shift:.1f} px > 3 px); re-run with --stabilize or use a steady clip")
+            warnings.append(
+                f"camera movement detected ({max_bg_shift:.1f} px > 3 px); re-run with --stabilize or use a steady clip"
+            )
     if lost_frame is not None:
         warnings.append(f"tracking lost at frame {lost_frame} (t={lost_ts:.3f}s): {lost_reason}")
 
@@ -649,8 +663,18 @@ def cmd_track(a):
         rows[0]["stabilized"] = 1
 
     fieldnames = [
-        "frame", "timestamp", "x", "y", "raw_x", "raw_y",
-        "bg_dx", "bg_dy", "bg_shift_px", "fb_err", "status", "stabilized",
+        "frame",
+        "timestamp",
+        "x",
+        "y",
+        "raw_x",
+        "raw_y",
+        "bg_dx",
+        "bg_dy",
+        "bg_shift_px",
+        "fb_err",
+        "status",
+        "stabilized",
     ]
     with out_csv.open("w", newline="", encoding="utf-8") as fh:
         dw = csv.DictWriter(fh, fieldnames=fieldnames)
@@ -688,13 +712,13 @@ def cmd_track(a):
 
 def fit_quadratic(t_rel, pos):
     """Fit pos(t) = c0 + v0*t + 0.5*a*t^2 using least squares; return params, cov, r2."""
-    X = np.column_stack([np.ones_like(t_rel), t_rel, 0.5 * t_rel ** 2])
+    X = np.column_stack([np.ones_like(t_rel), t_rel, 0.5 * t_rel**2])
     beta, _, _, _ = np.linalg.lstsq(X, pos, rcond=None)
     resid = pos - X @ beta
     dof = max(1, len(t_rel) - 3)
-    s2 = float(np.sum(resid ** 2) / dof)
+    s2 = float(np.sum(resid**2) / dof)
     ss_tot = float(np.sum((pos - np.mean(pos)) ** 2))
-    r2 = 1.0 - float(np.sum(resid ** 2)) / ss_tot if ss_tot > 0 else 1.0
+    r2 = 1.0 - float(np.sum(resid**2)) / ss_tot if ss_tot > 0 else 1.0
     xtx_inv = np.linalg.pinv(X.T @ X)
     cov = s2 * xtx_inv
     return beta, cov, math.sqrt(s2), r2, xtx_inv
@@ -750,8 +774,8 @@ def cmd_motion(a):
 
     # Combine fit residual variance with pixel click uncertainty.
     click_sigma_m = a.err_px * scale
-    var_x_click = (click_sigma_m ** 2) * xtx_inv
-    var_y_click = (click_sigma_m ** 2) * xtx_inv
+    var_x_click = (click_sigma_m**2) * xtx_inv
+    var_y_click = (click_sigma_m**2) * xtx_inv
     cx = np.maximum(cov_x, var_x_click)
     cy = np.maximum(cov_y, var_y_click)
 
@@ -770,7 +794,6 @@ def cmd_motion(a):
     else:
         sig_speed_fit = math.hypot(svx, svy)
 
-    sax = math.sqrt(max(0.0, float(cx[2, 2])))
     say = math.sqrt(max(0.0, float(cy[2, 2])))
 
     assumptions = [

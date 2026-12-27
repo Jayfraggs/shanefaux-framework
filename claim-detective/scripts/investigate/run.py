@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Investigator-mode pipeline orchestrator status tracker (Pack 9)."""
+
 import argparse
 import json
 import sys
@@ -74,7 +75,15 @@ def evaluate_status(case_dir):
             state = "optional_pending" if optional else "pending"
             if next_step is None and not optional:
                 next_step = key
-        rows.append({"step": key, "label": label, "state": state, "blocked_by": blocker if not is_done else None, "optional": optional})
+        rows.append(
+            {
+                "step": key,
+                "label": label,
+                "state": state,
+                "blocked_by": blocker if not is_done else None,
+                "optional": optional,
+            }
+        )
 
     return {
         "schema": 1,

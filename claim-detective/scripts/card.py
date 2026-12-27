@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Render a shareable evidence card PNG from a photo and a claim-detective result JSON."""
+
 import argparse
 import json
 import math
@@ -143,7 +144,7 @@ def wrap_text(draw, text, font, max_w, max_lines):
     if len(lines) <= max_lines:
         return [truncate_line(draw, ln, font, max_w) for ln in lines]
     kept = lines[:max_lines]
-    kept[-1] = truncate_line(draw, " ".join(lines[max_lines - 1:]), font, max_w)
+    kept[-1] = truncate_line(draw, " ".join(lines[max_lines - 1 :]), font, max_w)
     return kept
 
 
@@ -266,8 +267,20 @@ def draw_overlays(draw, result, tf, w):
         else:
             _, hy = map_point((0.0, horizon_y), tf)
             if img_y0 <= hy <= img_y1:
-                draw_dashed_line(draw, img_x0, hy, img_x1, hy, WHITE, dash=max(8, int(w * 0.014)), gap=max(6, int(w * 0.01)), width=max(1, line_w - 1))
-                h_rect = draw_tag(draw, "horizon", img_x0 + 8, hy - line_height(draw, label_font) - 12, label_font, WHITE, bounds)
+                draw_dashed_line(
+                    draw,
+                    img_x0,
+                    hy,
+                    img_x1,
+                    hy,
+                    WHITE,
+                    dash=max(8, int(w * 0.014)),
+                    gap=max(6, int(w * 0.01)),
+                    width=max(1, line_w - 1),
+                )
+                h_rect = draw_tag(
+                    draw, "horizon", img_x0 + 8, hy - line_height(draw, label_font) - 12, label_font, WHITE, bounds
+                )
                 placed_rects.append(h_rect)
             else:
                 warnings.append("horizon lies outside the photo frame")
@@ -288,7 +301,9 @@ def draw_overlays(draw, result, tf, w):
             q_label = "plane"
         cx_q = sum(p[0] for p in mapped_c) / 4.0
         cy_q = min(p[1] for p in mapped_c) - line_height(draw, label_font) - 14
-        q_rect = draw_tag(draw, q_label, cx_q - text_width(draw, q_label, label_font) / 2.0, cy_q, label_font, CYAN, bounds)
+        q_rect = draw_tag(
+            draw, q_label, cx_q - text_width(draw, q_label, label_font) / 2.0, cy_q, label_font, CYAN, bounds
+        )
         placed_rects.append(q_rect)
 
     # Reference and target lines
@@ -388,7 +403,9 @@ def render_card(image_path, result, claim_text=None, size=(1080, 1920)):
     fy = photo_top + photo_h + gap
     raw_verdict = result.get("verdict")
     v_label, v_bg, v_fg = VERDICT_STYLES.get(raw_verdict, VERDICT_STYLES[None])
-    v_font = fit_single_line(draw, v_label, inner_w - 32, start_size=max(22, int(round(w * 0.052))), min_size=14, bold=True)
+    v_font = fit_single_line(
+        draw, v_label, inner_w - 32, start_size=max(22, int(round(w * 0.052))), min_size=14, bold=True
+    )
     vb = draw.textbbox((0, 0), v_label, font=v_font)
     vw, vh = vb[2] - vb[0], vb[3] - vb[1]
     stamp_px = max(16, int(round(w * 0.032)))
@@ -459,7 +476,9 @@ def render_card(image_path, result, claim_text=None, size=(1080, 1920)):
         fy += int(round(line_height(draw, f2) * 1.32))
     else:
         range_text = f"{est_str}{unit_suffix} ({lo_str} to {hi_str})"
-        r_font = fit_single_line(draw, range_text, inner_w, start_size=max(18, int(round(w * 0.044))), min_size=12, bold=True)
+        r_font = fit_single_line(
+            draw, range_text, inner_w, start_size=max(18, int(round(w * 0.044))), min_size=12, bold=True
+        )
         draw.text((pad, fy), range_text, font=r_font, fill=WHITE)
         fy += int(round(line_height(draw, r_font) * 1.35))
 
@@ -469,7 +488,9 @@ def render_card(image_path, result, claim_text=None, size=(1080, 1920)):
         o_suffix = f" {o_unit}" if o_unit else ""
         o_v = VERDICT_STYLES.get(orig.get("verdict"), VERDICT_STYLES[None])[0]
         orig_text = f"Original: {fmt_num(orig.get('estimate'))}{o_suffix} ({fmt_num(orig.get('low'))} to {fmt_num(orig.get('high'))}) — {o_v}"
-        o_font = fit_single_line(draw, orig_text, inner_w, start_size=max(14, int(round(w * 0.028))), min_size=11, bold=True)
+        o_font = fit_single_line(
+            draw, orig_text, inner_w, start_size=max(14, int(round(w * 0.028))), min_size=11, bold=True
+        )
         draw.text((pad, fy), orig_text, font=o_font, fill=WARN_AMBER)
         fy += int(round(line_height(draw, o_font) * 1.3))
 
@@ -561,20 +582,24 @@ def main():
         raise SystemExit(2)
 
     if a.json:
-        print(json.dumps({
-            "schema": 1,
-            "method": result["method"],
-            "estimate": result["estimate"],
-            "low": result["low"],
-            "high": result["high"],
-            "unit": result["unit"],
-            "out": str(out_path),
-            "size": list(a.size),
-            "verdict": result.get("verdict"),
-            "assumptions": result.get("assumptions", []),
-            "warnings": list(result.get("warnings", [])) + overlay_warnings,
-            "transform": tf,
-        }))
+        print(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "method": result["method"],
+                    "estimate": result["estimate"],
+                    "low": result["low"],
+                    "high": result["high"],
+                    "unit": result["unit"],
+                    "out": str(out_path),
+                    "size": list(a.size),
+                    "verdict": result.get("verdict"),
+                    "assumptions": result.get("assumptions", []),
+                    "warnings": list(result.get("warnings", [])) + overlay_warnings,
+                    "transform": tf,
+                }
+            )
+        )
 
 
 if __name__ == "__main__":

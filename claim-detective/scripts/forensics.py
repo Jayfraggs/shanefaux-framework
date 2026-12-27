@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """File metadata forensics reporter for claim-detective (requires ExifTool)."""
+
 import argparse
 import json
 import re
@@ -117,6 +118,7 @@ def get_actual_dimensions(data, file_path):
         return [w, h]
     try:
         from PIL import Image
+
         with Image.open(file_path) as im:
             return [int(im.width), int(im.height)]
     except Exception:
@@ -160,9 +162,7 @@ def analyze_metadata(data, file_path, show_location=False):
 
     dimension_mismatch = False
     if actual_dims and recorded_dims:
-        dimension_mismatch = (
-            sorted(actual_dims) != sorted(recorded_dims)
-        )
+        dimension_mismatch = sorted(actual_dims) != sorted(recorded_dims)
 
     # Privacy scan: never emit GPS coordinates or serial numbers by default.
     gps_raw = {}

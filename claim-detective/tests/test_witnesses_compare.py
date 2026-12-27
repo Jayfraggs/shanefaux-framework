@@ -29,15 +29,29 @@ def test_conflicting_witnesses_never_averaged_and_cant_tell():
     assert res["estimate"] is None  # never averaged
     order = [item["check"] for item in res["investigation_order"]]
     assert order == [
-        "reference_size", "depth_difference", "camera_tilt",
-        "lens_edge", "click_error", "hidden_footwear", "edited_media",
+        "reference_size",
+        "depth_difference",
+        "camera_tilt",
+        "lens_edge",
+        "click_error",
+        "hidden_footwear",
+        "edited_media",
     ]
 
 
 def test_defective_witness_dropped_but_kept_visible():
     ws = [
         {"id": "w1", "reference": "door", "frame": "f1", "low": 178, "estimate": 180, "high": 182, "unit": "cm"},
-        {"id": "w2", "reference": "brick", "frame": "f2", "low": 195, "estimate": 197, "high": 199, "unit": "cm", "defect": "wide-angle corner distortion confirmed"},
+        {
+            "id": "w2",
+            "reference": "brick",
+            "frame": "f2",
+            "low": 195,
+            "estimate": 197,
+            "high": 199,
+            "unit": "cm",
+            "defect": "wide-angle corner distortion confirmed",
+        },
     ]
     res = witnesses.compare_witnesses(ws, claim=180)
     assert res["status"] == "agree"

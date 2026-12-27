@@ -3,7 +3,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,12 +53,30 @@ def test_pair_only_flip_detected_and_card_label(tmp_path):
     r_f = tmp_path / "fragile.json"
     r_r = tmp_path / "robust.json"
     base = {
-        "schema": 1, "method": "plane", "estimate": 178.0, "low": 176.0, "high": 180.0,
-        "unit": "cm", "claim": 175.5, "verdict": "FALSE", "assumptions": ["same distance"], "warnings": [],
+        "schema": 1,
+        "method": "plane",
+        "estimate": 178.0,
+        "low": 176.0,
+        "high": 180.0,
+        "unit": "cm",
+        "claim": 175.5,
+        "verdict": "FALSE",
+        "assumptions": ["same distance"],
+        "warnings": [],
     }
     r_f.write_text(json.dumps({**base, "robustness": "FRAGILE"}), encoding="utf-8")
     r_r.write_text(json.dumps({**base, "robustness": "ROBUST"}), encoding="utf-8")
     cf, cr = tmp_path / "cf.png", tmp_path / "cr.png"
-    assert subprocess.run([sys.executable, str(CARD), "--image", str(img), "--result", str(r_f), "--out", str(cf)]).returncode == 0
-    assert subprocess.run([sys.executable, str(CARD), "--image", str(img), "--result", str(r_r), "--out", str(cr)]).returncode == 0
+    assert (
+        subprocess.run(
+            [sys.executable, str(CARD), "--image", str(img), "--result", str(r_f), "--out", str(cf)]
+        ).returncode
+        == 0
+    )
+    assert (
+        subprocess.run(
+            [sys.executable, str(CARD), "--image", str(img), "--result", str(r_r), "--out", str(cr)]
+        ).returncode
+        == 0
+    )
     assert Image.open(cf).tobytes() != Image.open(cr).tobytes()

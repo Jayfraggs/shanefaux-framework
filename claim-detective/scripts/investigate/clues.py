@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Physics clues checker for claim-detective (Packs 8.5a, 8.5b, 8.5c)."""
+
 import argparse
 import json
 import math
@@ -23,11 +24,11 @@ def die(msg, code=2):
 
 def _line_from_pair(p1, p2):
     """Return unit-normal homogeneous line a*x + b*y + c = 0."""
-    l = np.cross([p1[0], p1[1], 1.0], [p2[0], p2[1], 1.0])
-    n = math.hypot(float(l[0]), float(l[1]))
+    line = np.cross([p1[0], p1[1], 1.0], [p2[0], p2[1], 1.0])
+    n = math.hypot(float(line[0]), float(line[1]))
     if n < 1e-9:
         raise ValueError("pair endpoints coincide")
-    return l / n
+    return line / n
 
 
 def _angle_between_dirs_deg(d1, d2):
@@ -48,14 +49,8 @@ def _fit_vanishing_point_and_residuals(pairs):
     scale = float(np.mean(np.linalg.norm(pts - mean, axis=1)))
     if scale < 1e-6:
         raise ValueError("degenerate point pairs")
-    norm_pairs = [
-        ((pair[0][0] - mean[0]) / scale, (pair[0][1] - mean[1]) / scale)
-        for pair in pairs
-    ]
-    norm_pairs2 = [
-        ((pair[1][0] - mean[0]) / scale, (pair[1][1] - mean[1]) / scale)
-        for pair in pairs
-    ]
+    norm_pairs = [((pair[0][0] - mean[0]) / scale, (pair[0][1] - mean[1]) / scale) for pair in pairs]
+    norm_pairs2 = [((pair[1][0] - mean[0]) / scale, (pair[1][1] - mean[1]) / scale) for pair in pairs]
     lines = np.vstack([_line_from_pair(a, b) for a, b in zip(norm_pairs, norm_pairs2)])
 
     # Leave-one-out fit prevents one bad outlier pair from pulling the vanishing point onto itself.
@@ -145,7 +140,9 @@ def check_ray_convergence(pairs, kind="shadows", err_px=3.0, n_sim=300, seed=1):
         "worst_residual_deg": round(worst_val, 4),
         "threshold_deg": round(threshold, 4),
         "assumptions": [
-            "flat ground and single distant light source (sun)" if kind == "shadows" else "flat mirror or still water plane",
+            "flat ground and single distant light source (sun)"
+            if kind == "shadows"
+            else "flat mirror or still water plane",
             "click error modeled as isotropic Gaussian noise",
             "a consistent result does not prove footage is real",
         ],
@@ -154,7 +151,7 @@ def check_ray_convergence(pairs, kind="shadows", err_px=3.0, n_sim=300, seed=1):
 
 
 def _quad_fit(t_rel, vals):
-    X = np.column_stack([np.ones_like(t_rel), t_rel, 0.5 * (t_rel ** 2)])
+    X = np.column_stack([np.ones_like(t_rel), t_rel, 0.5 * (t_rel**2)])
     beta, _, _, _ = np.linalg.lstsq(X, vals, rcond=None)
     pred = X @ beta
     ss_res = float(np.sum((vals - pred) ** 2))
@@ -169,7 +166,9 @@ def check_fall_clue(timestamps, y_m, light_object=False, perspective_skewed=Fals
         assumptions.append("air drag is likely significant for light objects")
     if perspective_skewed or len(timestamps) < 4:
         return {
-            "schema": 1, "method": "clue-fall", "status": "not testable",
+            "schema": 1,
+            "method": "clue-fall",
+            "status": "not testable",
             "assumptions": assumptions,
             "warnings": ["perspective-skewed plane or too few frames; fall clue not testable"],
         }
@@ -180,19 +179,29 @@ def check_fall_clue(timestamps, y_m, light_object=False, perspective_skewed=Fals
     gap_pct = abs(a_fit - G) / G * 100.0
     ok = gap_pct <= (25.0 if light_object else 10.0) and r2 >= 0.98
     return {
-        "schema": 1, "method": "clue-fall",
+        "schema": 1,
+        "method": "clue-fall",
         "status": "consistent" if ok else "inconsistent",
-        "a_fit": a_fit, "gravity_ref": G, "gap_pct": gap_pct, "r_squared": r2,
+        "a_fit": a_fit,
+        "gravity_ref": G,
+        "gap_pct": gap_pct,
+        "r_squared": r2,
         "assumptions": assumptions,
         "warnings": [] if ok else [f"fitted acceleration {a_fit:.2f} m/s^2 differs from g ({gap_pct:.1f}%)"],
     }
 
 
 def check_projectile_clue(timestamps, x_m, y_m, perspective_skewed=False):
-    assumptions = ["motion plane faces camera", "negligible drag", "constant horizontal velocity, parabolic vertical path"]
+    assumptions = [
+        "motion plane faces camera",
+        "negligible drag",
+        "constant horizontal velocity, parabolic vertical path",
+    ]
     if perspective_skewed or len(timestamps) < 4:
         return {
-            "schema": 1, "method": "clue-projectile", "status": "not testable",
+            "schema": 1,
+            "method": "clue-projectile",
+            "status": "not testable",
             "assumptions": assumptions,
             "warnings": ["perspective-skewed plane or too few frames; projectile clue not testable"],
         }
@@ -208,9 +217,13 @@ def check_projectile_clue(timestamps, x_m, y_m, perspective_skewed=False):
     ay_ok = abs(abs(float(by[2])) - G) / G <= 0.15
     ok = horiz_change <= 0.15 and ay_ok and r2_y >= 0.98
     return {
-        "schema": 1, "method": "clue-projectile",
+        "schema": 1,
+        "method": "clue-projectile",
         "status": "consistent" if ok else "inconsistent",
-        "ax": float(bx[2]), "ay": float(by[2]), "r_squared_y": r2_y, "horiz_vel_drift": horiz_change,
+        "ax": float(bx[2]),
+        "ay": float(by[2]),
+        "r_squared_y": r2_y,
+        "horiz_vel_drift": horiz_change,
         "assumptions": assumptions,
         "warnings": [] if ok else ["trajectory departs from constant-vx, constant-g parabola"],
     }
@@ -223,7 +236,9 @@ def check_pendulum_clue(length_m, observed_period_s, swing_angle_deg=10.0, tol_f
     ]
     if length_m <= 0 or observed_period_s <= 0 or abs(swing_angle_deg) > 20.0:
         return {
-            "schema": 1, "method": "clue-pendulum", "status": "not testable",
+            "schema": 1,
+            "method": "clue-pendulum",
+            "status": "not testable",
             "assumptions": assumptions,
             "warnings": ["small-angle approximation requires swing angle <= 20 deg and positive length/period"],
         }
@@ -231,7 +246,8 @@ def check_pendulum_clue(length_m, observed_period_s, swing_angle_deg=10.0, tol_f
     rel_err = abs(observed_period_s - t_pred) / t_pred
     ok = rel_err <= tol_frac
     return {
-        "schema": 1, "method": "clue-pendulum",
+        "schema": 1,
+        "method": "clue-pendulum",
         "status": "consistent" if ok else "inconsistent",
         "predicted_period_s": t_pred,
         "observed_period_s": float(observed_period_s),
@@ -246,7 +262,9 @@ def check_collision_clue(m1_range, m2_range, u1, u2, v1, v2, facing_camera=True,
     assumptions = ["isolated 1D collision in a plane facing camera", "masses lie within stated ranges"]
     if (not facing_camera) or not m1_range or not m2_range or len(m1_range) != 2 or len(m2_range) != 2:
         return {
-            "schema": 1, "method": "clue-collision", "status": "not testable",
+            "schema": 1,
+            "method": "clue-collision",
+            "status": "not testable",
             "assumptions": assumptions,
             "warnings": ["collision not testable unless plane faces camera and both masses have stated ranges"],
         }
@@ -254,7 +272,11 @@ def check_collision_clue(m1_range, m2_range, u1, u2, v1, v2, facing_camera=True,
     m1_grid = np.linspace(float(m1_range[0]), float(m1_range[1]), 25)
     m2_grid = np.linspace(float(m2_range[0]), float(m2_range[1]), 25)
     best_res = float("inf")
-    scale_p = max(abs(float(m1_range[1]) * u1) + abs(float(m2_range[1]) * u2), abs(float(m1_range[1]) * v1) + abs(float(m2_range[1]) * v2), 1e-6)
+    scale_p = max(
+        abs(float(m1_range[1]) * u1) + abs(float(m2_range[1]) * u2),
+        abs(float(m1_range[1]) * v1) + abs(float(m2_range[1]) * v2),
+        1e-6,
+    )
     for m1 in m1_grid:
         for m2 in m2_grid:
             p0 = m1 * u1 + m2 * u2
@@ -262,7 +284,8 @@ def check_collision_clue(m1_range, m2_range, u1, u2, v1, v2, facing_camera=True,
             best_res = min(best_res, abs(p1 - p0))
     ok = (best_res / scale_p) <= tol_rel
     return {
-        "schema": 1, "method": "clue-collision",
+        "schema": 1,
+        "method": "clue-collision",
         "status": "consistent" if ok else "inconsistent",
         "min_momentum_residual": best_res,
         "relative_residual": best_res / scale_p,
@@ -310,7 +333,9 @@ def apply_clues_to_board(case_dir, clue_results, clue_map_path=DEFAULT_CLUE_MAP)
             # Conflicting clues leave theory live and marked disputed.
             disputed_ids.append(tid)
             res = th.update_theory(
-                case_p, tid, "weakened",
+                case_p,
+                tid,
+                "weakened",
                 observation=f"conflicting clues: supports={v['supports']} weakens={v['weakens']}",
                 disputed=True,
             )
@@ -318,20 +343,26 @@ def apply_clues_to_board(case_dir, clue_results, clue_map_path=DEFAULT_CLUE_MAP)
         elif wk_n >= 2:
             # Two independent clues may rule out a theory.
             res = th.update_theory(
-                case_p, tid, "ruled_out",
+                case_p,
+                tid,
+                "ruled_out",
                 observation=f"two independent clues weaken theory: {v['weakens']}",
                 falsifiable=True,
             )
             updates.append(res["theory"])
         elif wk_n == 1:
             res = th.update_theory(
-                case_p, tid, "weakened",
+                case_p,
+                tid,
+                "weakened",
                 observation=f"single clue weakens theory: {v['weakens']}",
             )
             updates.append(res["theory"])
         elif sup_n >= 1:
             res = th.update_theory(
-                case_p, tid, "supported",
+                case_p,
+                tid,
+                "supported",
                 observation=f"clue(s) support theory: {v['supports']}",
             )
             updates.append(res["theory"])

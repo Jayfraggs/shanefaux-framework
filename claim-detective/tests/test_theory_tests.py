@@ -34,7 +34,7 @@ def test_forced_perspective_ratio():
 
 def test_hidden_support_flags_non_ballistic_frame():
     ts = [i / 30.0 for i in range(12)]
-    ys = [0.5 * theory_tests.G * (t ** 2) for t in ts]
+    ys = [0.5 * theory_tests.G * (t**2) for t in ts]
     ok = theory_tests.test_hidden_support(ts, ys, uncertainty_m=0.02)
     assert ok["status"] == "consistent"
     ys_bad = list(ys)

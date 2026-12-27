@@ -4,6 +4,7 @@
 This is the ONLY script in claim-detective permitted to access the network.
 Inference in scripts/detect.py runs strictly offline using models.lock.
 """
+
 import argparse
 import hashlib
 import json

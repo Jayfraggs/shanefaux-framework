@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Physics verification toolkit for claim-detective (projectile, collision, buoyancy, units, check)."""
+
 import argparse
 import csv
 import json
@@ -26,7 +27,9 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from measure import verdict as compute_verdict  # noqa: E402
 
 UREG = pint.UnitRegistry()
-QTY_RE = re.compile(r"^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*\+-\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+(.+?)\s*$")
+QTY_RE = re.compile(
+    r"^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*\+-\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+(.+?)\s*$"
+)
 VEC2_SPLIT_RE = re.compile(r"^\s*([^,]+),([^,\s]+)\s+(.+?)\s*$")
 
 FLUID_DENSITIES = {
@@ -45,9 +48,7 @@ def parse_unc_qty(raw, expected_dim=None, name="value", allow_zero_unc=True):
     """Parse 'value+-uncertainty unit' into SI magnitude. Rejects bare numbers."""
     m = QTY_RE.match(raw)
     if not m:
-        raise ValueError(
-            f"{name}: expected 'value+-uncertainty unit' (bare numbers rejected), got {raw!r}"
-        )
+        raise ValueError(f"{name}: expected 'value+-uncertainty unit' (bare numbers rejected), got {raw!r}")
     val = float(m.group(1))
     unc = float(m.group(2))
     unit_str = m.group(3).strip()
@@ -85,9 +86,7 @@ def parse_vec2_qty(raw, expected_dim="m/s", name="vector"):
     """Parse 'vx+-du,vy+-du unit' or 'vx,vy+-du unit' into two SI components."""
     m = VEC2_SPLIT_RE.match(raw)
     if not m:
-        raise ValueError(
-            f"{name}: expected 'x+-u,y+-u unit' or 'x,y+-u unit', got {raw!r}"
-        )
+        raise ValueError(f"{name}: expected 'x+-u,y+-u unit' or 'x,y+-u unit', got {raw!r}")
     s1, s2, unit_str = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
     if "+-" in s1 and "+-" in s2:
         qx = parse_unc_qty(f"{s1} {unit_str}", expected_dim=expected_dim, name=f"{name}.x")
@@ -167,7 +166,7 @@ def proj_rk4_once(speed, angle_rad, height, mass, diameter, cd, wind, dt, rho=RH
     for _ in range(max_steps):
         if y < 0.0 and t > 0.0:
             break
-        px, py, pvx, pvy, pt = x, y, vx, vy, t
+        px, py, _pvx, _pvy, pt = x, y, vx, vy, t
 
         ax1, ay1 = deriv(vx, vy)
         x1, y1, vx1, vy1 = vx, vy, ax1, ay1
@@ -283,7 +282,7 @@ def fit_track_csv(csv_path, scale_ref_px=None, scale_ref_len=None):
     scale = (scale_ref_len / scale_ref_px) if (scale_ref_px and scale_ref_len) else 1.0
     x = np.asarray(x_list, dtype=np.float64) * scale
     y = np.asarray(y_list, dtype=np.float64) * scale
-    X = np.column_stack([np.ones_like(t_rel), t_rel, 0.5 * t_rel ** 2])
+    X = np.column_stack([np.ones_like(t_rel), t_rel, 0.5 * t_rel**2])
     bx, _, _, _ = np.linalg.lstsq(X, x, rcond=None)
     by, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
     return {
@@ -306,7 +305,9 @@ def make_result(method, lo, mid, hi, unit, claim, assumptions, warnings, inputs,
         "high": float(hi) if hi is not None else None,
         "unit": unit,
         "claim": claim,
-        "verdict": compute_verdict(lo, mid, hi, claim) if (lo is not None and mid is not None and hi is not None) else None,
+        "verdict": compute_verdict(lo, mid, hi, claim)
+        if (lo is not None and mid is not None and hi is not None)
+        else None,
         "assumptions": list(assumptions),
         "warnings": list(warnings),
         "inputs": inputs,
@@ -319,7 +320,9 @@ def make_result(method, lo, mid, hi, unit, claim, assumptions, warnings, inputs,
 
 def print_result(res):
     if res["estimate"] is not None:
-        print(f"estimate {res['estimate']:.4g} {res['unit']}   95% range {res['low']:.4g} to {res['high']:.4g} {res['unit']}")
+        print(
+            f"estimate {res['estimate']:.4g} {res['unit']}   95% range {res['low']:.4g} to {res['high']:.4g} {res['unit']}"
+        )
     if res.get("claim") is not None:
         print(f"claim {res['claim']:g}: {res['verdict']}")
     print("equations: " + "; ".join(res["equations"]))
@@ -338,7 +341,11 @@ def cmd_projectile(a):
         ang_deg = math.degrees(q_angle["val"])
         if ang_deg < -90.0 or ang_deg > 90.0:
             raise ValueError(f"angle must be between -90 and 90 deg, got {ang_deg:.2f} deg")
-        q_wind = parse_unc_qty(a.wind, "m/s", "wind") if a.wind else {"raw": "0+-0 m/s", "val": 0.0, "unc": 0.0, "unit": "m/s"}
+        q_wind = (
+            parse_unc_qty(a.wind, "m/s", "wind")
+            if a.wind
+            else {"raw": "0+-0 m/s", "val": 0.0, "unc": 0.0, "unit": "m/s"}
+        )
         q_target = parse_unc_qty(a.target, "m", "target") if a.target else None
         if a.solve in ("speed", "angle") and q_target is None:
             raise ValueError(f"--solve {a.solve} requires --target")
@@ -423,8 +430,13 @@ def cmd_projectile(a):
                 if i == 0:
                     # Verify step-size convergence once at nominal values.
                     conv = proj_rk4_converged(
-                        q_speed["val"], q_angle["val"], q_height["val"],
-                        q_mass["val"], q_diam["val"], q_cd["val"], q_wind["val"],
+                        q_speed["val"],
+                        q_angle["val"],
+                        q_height["val"],
+                        q_mass["val"],
+                        q_diam["val"],
+                        q_cd["val"],
+                        q_wind["val"],
                     )
                 res_i = proj_rk4_once(s, ang, h, m, d, cd, w, dt=conv["dt_final"])
             else:
@@ -441,16 +453,26 @@ def cmd_projectile(a):
             if q_cd["val"] > 0:
                 extra["terminal_velocity_mps"] = terminal_velocity(q_mass["val"], q_diam["val"], q_cd["val"])
     elif a.solve == "angle":
+
         def nom_fn(s, ang, h):
             if use_drag:
                 return proj_rk4_converged(s, ang, h, q_mass["val"], q_diam["val"], q_cd["val"], q_wind["val"])
             return proj_closed_form(s, ang, h)
+
         roots = solve_projectile_angle(q_speed["val"], q_height["val"], q_target["val"], nom_fn)
         if not roots:
             warnings.append("target is unreachable under these assumptions")
             res = make_result(
-                "projectile-angle", None, None, None, "deg", a.claim,
-                assumptions, warnings, inputs, equations,
+                "projectile-angle",
+                None,
+                None,
+                None,
+                "deg",
+                a.claim,
+                assumptions,
+                warnings,
+                inputs,
+                equations,
                 extra={**extra, "reachable": False, "angles_deg": []},
             )
             res["verdict"] = "FALSE" if a.claim is not None else None
@@ -462,18 +484,31 @@ def cmd_projectile(a):
         unit = "deg"
         if len(roots) >= 2:
             hi = float(roots[-1])
-            warnings.append(f"two launch angles reach {q_target['val']:.2f} m: {roots[0]:.2f} deg and {roots[1]:.2f} deg")
+            warnings.append(
+                f"two launch angles reach {q_target['val']:.2f} m: {roots[0]:.2f} deg and {roots[1]:.2f} deg"
+            )
     else:  # solve == speed
+
         def nom_fn(s, ang, h):
             if use_drag:
                 return proj_rk4_converged(s, ang, h, q_mass["val"], q_diam["val"], q_cd["val"], q_wind["val"])
             return proj_closed_form(s, ang, h)
+
         req = solve_projectile_speed(q_angle["val"], q_height["val"], q_target["val"], nom_fn)
         if req is None:
             warnings.append("target is unreachable under these assumptions")
             res = make_result(
-                "projectile-speed", None, None, None, "m/s", a.claim,
-                assumptions, warnings, inputs, equations, extra={**extra, "reachable": False},
+                "projectile-speed",
+                None,
+                None,
+                None,
+                "m/s",
+                a.claim,
+                assumptions,
+                warnings,
+                inputs,
+                equations,
+                extra={**extra, "reachable": False},
             )
             print(json.dumps(res, indent=2) if a.json else "unreachable")
             return
@@ -500,8 +535,17 @@ def cmd_projectile(a):
         unit = "m/s"
 
     res = make_result(
-        f"projectile-{a.solve}", lo, mid, hi, unit, a.claim,
-        assumptions, warnings, inputs, equations, extra=extra,
+        f"projectile-{a.solve}",
+        lo,
+        mid,
+        hi,
+        unit,
+        a.claim,
+        assumptions,
+        warnings,
+        inputs,
+        equations,
+        extra=extra,
     )
     print(json.dumps(res, indent=2) if a.json else "")
     if not a.json:
@@ -577,12 +621,15 @@ def cmd_collision(a):
                 px_r = (mm1 * bx1 + mm2 * bx2) - (mm1 * ax1 + mm2 * ax2)
                 py_r = (mm1 * by1 + mm2 * by2) - (mm1 * ay1 + mm2 * ay2)
                 p_res_s.append(math.hypot(px_r, py_r))
-                ke0 = 0.5 * mm1 * (ax1 ** 2 + ay1 ** 2) + 0.5 * mm2 * (ax2 ** 2 + ay2 ** 2)
-                ke1 = 0.5 * mm1 * (bx1 ** 2 + by1 ** 2) + 0.5 * mm2 * (bx2 ** 2 + by2 ** 2)
+                ke0 = 0.5 * mm1 * (ax1**2 + ay1**2) + 0.5 * mm2 * (ax2**2 + ay2**2)
+                ke1 = 0.5 * mm1 * (bx1**2 + by1**2) + 0.5 * mm2 * (bx2**2 + by2**2)
                 ke_change_s.append(ke1 - ke0)
                 if abs(u2n - u1n) > 1e-9:
                     e_s.append(-(v2n - v1n) / (u2n - u1n))
-                v1x_s.append(bx1); v1y_s.append(by1); v2x_s.append(bx2); v2y_s.append(by2)
+                v1x_s.append(bx1)
+                v1y_s.append(by1)
+                v2x_s.append(bx2)
+                v2y_s.append(by2)
                 imp = mm1 * math.hypot(bx1 - ax1, by1 - ay1)
             else:
                 ee = sample_uniform(rng, q_e)
@@ -590,12 +637,15 @@ def cmd_collision(a):
                 v2n = (mm1 * u1n + mm2 * u2n + mm1 * ee * (u1n - u2n)) / (mm1 + mm2)
                 bx1, by1 = v1n * nx + u1t * tx, v1n * ny + u1t * ty
                 bx2, by2 = v2n * nx + u2t * tx, v2n * ny + u2t * ty
-                ke0 = 0.5 * mm1 * (ax1 ** 2 + ay1 ** 2) + 0.5 * mm2 * (ax2 ** 2 + ay2 ** 2)
-                ke1 = 0.5 * mm1 * (bx1 ** 2 + by1 ** 2) + 0.5 * mm2 * (bx2 ** 2 + by2 ** 2)
+                ke0 = 0.5 * mm1 * (ax1**2 + ay1**2) + 0.5 * mm2 * (ax2**2 + ay2**2)
+                ke1 = 0.5 * mm1 * (bx1**2 + by1**2) + 0.5 * mm2 * (bx2**2 + by2**2)
                 ke_change_s.append(ke1 - ke0)
                 e_s.append(ee)
                 p_res_s.append(0.0)
-                v1x_s.append(bx1); v1y_s.append(by1); v2x_s.append(bx2); v2y_s.append(by2)
+                v1x_s.append(bx1)
+                v1y_s.append(by1)
+                v2x_s.append(bx2)
+                v2y_s.append(by2)
                 imp = mm1 * math.hypot(bx1 - ax1, by1 - ay1)
             imp_s.append(imp)
             if q_dur:
@@ -631,8 +681,8 @@ def cmd_collision(a):
                 vv2 = (mm1 * uu1 + mm2 * uu2 + mm1 * ee * (uu1 - uu2)) / (mm1 + mm2)
                 p_res_s.append(0.0)
                 e_s.append(ee)
-            ke0 = 0.5 * mm1 * uu1 ** 2 + 0.5 * mm2 * uu2 ** 2
-            ke1 = 0.5 * mm1 * vv1 ** 2 + 0.5 * mm2 * vv2 ** 2
+            ke0 = 0.5 * mm1 * uu1**2 + 0.5 * mm2 * uu2**2
+            ke1 = 0.5 * mm1 * vv1**2 + 0.5 * mm2 * vv2**2
             v1_s.append(vv1)
             v2_s.append(vv2)
             ke_change_s.append(ke1 - ke0)
@@ -685,7 +735,16 @@ def cmd_collision(a):
 
     res = make_result(
         "collision-audit" if audit_mode else "collision-solve",
-        lo, mid, hi, unit, a.claim, assumptions, warnings, inputs, equations, extra=extra,
+        lo,
+        mid,
+        hi,
+        unit,
+        a.claim,
+        assumptions,
+        warnings,
+        inputs,
+        equations,
+        extra=extra,
     )
     print(json.dumps(res, indent=2) if a.json else "")
     if not a.json:
@@ -714,7 +773,11 @@ def cmd_buoyancy(a):
             q_lift = parse_unc_qty(a.lift, "kg", "lift")
             if q_lift["val"] <= 0 or (q_lift["val"] - q_lift["unc"]) <= 0:
                 raise ValueError("lift mass must be positive")
-            q_env = parse_unc_qty(a.envelope_mass, "kg", "envelope-mass") if a.envelope_mass else {"raw": "0+-0 kg", "val": 0.0, "unc": 0.0, "unit": "kg"}
+            q_env = (
+                parse_unc_qty(a.envelope_mass, "kg", "envelope-mass")
+                if a.envelope_mass
+                else {"raw": "0+-0 kg", "val": 0.0, "unc": 0.0, "unit": "kg"}
+            )
             if q_env["val"] < 0 or (q_env["val"] - q_env["unc"]) < 0:
                 raise ValueError("envelope mass must be non-negative")
         except ValueError as exc:
@@ -722,22 +785,31 @@ def cmd_buoyancy(a):
         gas = a.gas
         if gas == "helium":
             rho_gas = RHO_HELIUM
-            assumptions.append(f"air density = {RHO_AIR} kg/m^3, helium density = {RHO_HELIUM} kg/m^3 (~15 C, sea level)")
+            assumptions.append(
+                f"air density = {RHO_AIR} kg/m^3, helium density = {RHO_HELIUM} kg/m^3 (~15 C, sea level)"
+            )
         else:
             t_k = a.gas_temp + 273.15
             if t_k <= 288.15:
                 die("--gas-temp must be above ambient 15 C for hot-air lift")
             rho_gas = RHO_AIR * (288.15 / t_k)
-            assumptions.append(f"air density = {RHO_AIR} kg/m^3 (~15 C), hot air at {a.gas_temp:g} C -> {rho_gas:.3f} kg/m^3")
+            assumptions.append(
+                f"air density = {RHO_AIR} kg/m^3 (~15 C), hot air at {a.gas_temp:g} C -> {rho_gas:.3f} kg/m^3"
+            )
 
         samples = [
-            (sample_uniform(rng, q_lift) + sample_uniform(rng, q_env)) / (RHO_AIR - rho_gas)
-            for _ in range(a.runs)
+            (sample_uniform(rng, q_lift) + sample_uniform(rng, q_env)) / (RHO_AIR - rho_gas) for _ in range(a.runs)
         ]
         lo, mid, hi = percentiles(samples)
         res = make_result(
-            "buoyancy-lift", lo, mid, hi, "m^3", a.claim,
-            assumptions, warnings,
+            "buoyancy-lift",
+            lo,
+            mid,
+            hi,
+            "m^3",
+            a.claim,
+            assumptions,
+            warnings,
             inputs={"lift": q_lift, "envelope_mass": q_env, "gas": gas, "rho_air": RHO_AIR, "rho_gas": rho_gas},
             equations=["V = (m_lift + m_envelope) / (rho_air - rho_gas)"],
         )
@@ -773,8 +845,14 @@ def cmd_buoyancy(a):
         bf_stats = percentiles(bf_s)
         floats = bool(d_stats[1] < rho_f)
         res = make_result(
-            "buoyancy", sub_stats[0], sub_stats[1], sub_stats[2], "fraction", a.claim,
-            assumptions, warnings,
+            "buoyancy",
+            sub_stats[0],
+            sub_stats[1],
+            sub_stats[2],
+            "fraction",
+            a.claim,
+            assumptions,
+            warnings,
             inputs={"mass": q_mass, "volume": q_vol, "fluid": a.fluid, "rho_fluid": rho_f},
             equations=["rho_avg = m / V", "submerged = min(1, rho_avg / rho_fluid)", "F_buoy_full = rho_fluid * V * g"],
             extra={
@@ -810,10 +888,16 @@ def cmd_units(a):
         except Exception as exc:
             die(f"Invalid unit expression: {exc}", code=2)
         res = make_result(
-            "units-check", float(converted.magnitude), float(converted.magnitude), float(converted.magnitude),
-            str(converted.units), None,
-            ["parsed via Pint expression parser (no eval)"], [],
-            {"expression": expr, "expect": expect}, [f"{expr} = {converted.magnitude:g} {converted.units}"],
+            "units-check",
+            float(converted.magnitude),
+            float(converted.magnitude),
+            float(converted.magnitude),
+            str(converted.units),
+            None,
+            ["parsed via Pint expression parser (no eval)"],
+            [],
+            {"expression": expr, "expect": expect},
+            [f"{expr} = {converted.magnitude:g} {converted.units}"],
         )
     else:
         expr = a.expr
@@ -835,10 +919,16 @@ def cmd_units(a):
         except Exception as exc:
             die(f"Invalid unit conversion: {exc}", code=2)
         res = make_result(
-            "units-convert", float(converted.magnitude), float(converted.magnitude), float(converted.magnitude),
-            str(converted.units), None,
-            ["parsed via Pint expression parser (no eval)"], [],
-            {"expression": expr, "to": to_unit}, [f"{expr} -> {converted.magnitude:g} {converted.units}"],
+            "units-convert",
+            float(converted.magnitude),
+            float(converted.magnitude),
+            float(converted.magnitude),
+            str(converted.units),
+            None,
+            ["parsed via Pint expression parser (no eval)"],
+            [],
+            {"expression": expr, "to": to_unit},
+            [f"{expr} -> {converted.magnitude:g} {converted.units}"],
         )
     print(json.dumps(res, indent=2) if a.json else f"{converted.magnitude:.6g} {converted.units}")
 
@@ -874,8 +964,11 @@ def cmd_check(a):
         )
     res = make_result(
         "physics-check",
-        q_in["val"] - q_in["unc"], q_in["val"], q_in["val"] + q_in["unc"],
-        q_in["unit"], ref_si,
+        q_in["val"] - q_in["unc"],
+        q_in["val"],
+        q_in["val"] + q_in["unc"],
+        q_in["unit"],
+        ref_si,
         [
             "exceeding a recorded limit is 'extraordinary', not impossible",
             f"reference source: {entry['source']} ({entry['date']})",

@@ -40,9 +40,20 @@ def test_verdict_rule():
 
 def test_measure_plane_json_and_text_preserved():
     r_text = run_cli(
-        str(MEASURE), "plane",
-        "--ref", "80", "--ref-top", "100,50", "--ref-base", "100,850",
-        "--top", "400,90", "--base", "400,848", "--claim", "79",
+        str(MEASURE),
+        "plane",
+        "--ref",
+        "80",
+        "--ref-top",
+        "100,50",
+        "--ref-base",
+        "100,850",
+        "--top",
+        "400,90",
+        "--base",
+        "400,848",
+        "--claim",
+        "79",
     )
     assert r_text.returncode == 0
     assert "estimate " in r_text.stdout
@@ -50,9 +61,23 @@ def test_measure_plane_json_and_text_preserved():
     assert "claim 79: INCONSISTENT" in r_text.stdout
 
     r_json = run_cli(
-        str(MEASURE), "plane", "--json", "--unit", "in",
-        "--ref", "80", "--ref-top", "100,50", "--ref-base", "100,850",
-        "--top", "400,90", "--base", "400,848", "--claim", "79",
+        str(MEASURE),
+        "plane",
+        "--json",
+        "--unit",
+        "in",
+        "--ref",
+        "80",
+        "--ref-top",
+        "100,50",
+        "--ref-base",
+        "100,850",
+        "--top",
+        "400,90",
+        "--base",
+        "400,848",
+        "--claim",
+        "79",
     )
     assert r_json.returncode == 0
     data = json.loads(r_json.stdout)
@@ -74,8 +99,17 @@ def test_measure_plane_json_and_text_preserved():
 
 def test_measure_depth_and_fall_json_and_negative_coords():
     r_fall = run_cli(
-        str(MEASURE), "fall", "--json", "--unit", "m",
-        "--frames", "30", "--fps", "30", "--claim", "4.9",
+        str(MEASURE),
+        "fall",
+        "--json",
+        "--unit",
+        "m",
+        "--frames",
+        "30",
+        "--fps",
+        "30",
+        "--claim",
+        "4.9",
     )
     assert r_fall.returncode == 0
     fall_data = json.loads(r_fall.stdout)
@@ -89,18 +123,37 @@ def test_measure_depth_and_fall_json_and_negative_coords():
 
     # At 60 frames / 60 fps, ±1 frame is 6.7% width (<=10%), so verdict is TRUE.
     r_fall60 = run_cli(
-        str(MEASURE), "fall", "--json", "--unit", "m",
-        "--frames", "60", "--fps", "60", "--claim", "4.9",
+        str(MEASURE),
+        "fall",
+        "--json",
+        "--unit",
+        "m",
+        "--frames",
+        "60",
+        "--fps",
+        "60",
+        "--claim",
+        "4.9",
     )
     assert r_fall60.returncode == 0
     assert json.loads(r_fall60.stdout)["verdict"] == "TRUE"
 
     # Negative x coordinate should succeed with --flag=value syntax.
     r_neg = run_cli(
-        str(MEASURE), "depth", "--json", "--unit", "m",
-        "--ref=2.0", "--ref-top=-250,150", "--ref-base=-250,900",
-        "--top=600,300", "--base=600,650", "--horizon=400",
-        "--err=0", "--tol=0", "--horizon-err=0",
+        str(MEASURE),
+        "depth",
+        "--json",
+        "--unit",
+        "m",
+        "--ref=2.0",
+        "--ref-top=-250,150",
+        "--ref-base=-250,900",
+        "--top=600,300",
+        "--base=600,650",
+        "--horizon=400",
+        "--err=0",
+        "--tol=0",
+        "--horizon-err=0",
     )
     assert r_neg.returncode == 0
     neg_data = json.loads(r_neg.stdout)
@@ -115,7 +168,21 @@ def test_measure_depth_and_fall_json_and_negative_coords():
         ["fall", "--frames", "10", "--fps", "0"],
         ["plane", "--ref", "0", "--ref-top", "0,0", "--ref-base", "0,10", "--top", "5,0", "--base", "5,10"],
         ["plane", "--ref", "10", "--ref-top", "bad", "--ref-base", "0,10", "--top", "5,0", "--base", "5,10"],
-        ["depth", "--ref", "2", "--ref-top", "0,500", "--ref-base", "0,300", "--top", "10,450", "--base", "10,350", "--horizon", "400"],
+        [
+            "depth",
+            "--ref",
+            "2",
+            "--ref-top",
+            "0,500",
+            "--ref-base",
+            "0,300",
+            "--top",
+            "10,450",
+            "--base",
+            "10,350",
+            "--horizon",
+            "400",
+        ],
     ],
 )
 def test_measure_bad_input_exits_2(bad_args):
@@ -127,15 +194,27 @@ def test_noise_free_synthetic_under_0_1_pct(tmp_path):
     cases_dir = tmp_path / "cases"
     results_dir = tmp_path / "results"
     r_gen = run_cli(
-        str(MAKE_SYN), "--seed", "1", "--n", "20", "--noise", "0",
-        "--no-adversarial", "--out-dir", str(cases_dir),
+        str(MAKE_SYN),
+        "--seed",
+        "1",
+        "--n",
+        "20",
+        "--noise",
+        "0",
+        "--no-adversarial",
+        "--out-dir",
+        str(cases_dir),
     )
     assert r_gen.returncode == 0
 
     r_bench = run_cli(
-        str(BENCH), "run", "--json",
-        "--cases-dir", str(cases_dir),
-        "--results-dir", str(results_dir),
+        str(BENCH),
+        "run",
+        "--json",
+        "--cases-dir",
+        str(cases_dir),
+        "--results-dir",
+        str(results_dir),
     )
     assert r_bench.returncode == 0
     payload = json.loads(r_bench.stdout)
@@ -149,15 +228,26 @@ def test_noisy_synthetic_accuracy_coverage_and_cant_tell(tmp_path):
     cases_dir = tmp_path / "cases"
     results_dir = tmp_path / "results"
     r_gen = run_cli(
-        str(MAKE_SYN), "--seed", "1", "--n", "40", "--noise", "3",
-        "--out-dir", str(cases_dir),
+        str(MAKE_SYN),
+        "--seed",
+        "1",
+        "--n",
+        "40",
+        "--noise",
+        "3",
+        "--out-dir",
+        str(cases_dir),
     )
     assert r_gen.returncode == 0
 
     r_bench = run_cli(
-        str(BENCH), "run", "--json",
-        "--cases-dir", str(cases_dir),
-        "--results-dir", str(results_dir),
+        str(BENCH),
+        "run",
+        "--json",
+        "--cases-dir",
+        str(cases_dir),
+        "--results-dir",
+        str(results_dir),
     )
     assert r_bench.returncode == 0
     payload = json.loads(r_bench.stdout)
@@ -180,7 +270,15 @@ def test_bench_tag_filter_and_failure_reporting(tmp_path):
     good_case = {
         "id": "good-01",
         "method": "plane",
-        "args": {"ref": 10.0, "ref_top": [0, 0], "ref_base": [0, 100], "top": [50, 0], "base": [50, 200], "err": 0, "tol": 0},
+        "args": {
+            "ref": 10.0,
+            "ref_top": [0, 0],
+            "ref_base": [0, 100],
+            "top": [50, 0],
+            "base": [50, 200],
+            "err": 0,
+            "tol": 0,
+        },
         "truth": 20.0,
         "claim": 20.0,
         "expected_verdict": "TRUE",
@@ -190,7 +288,14 @@ def test_bench_tag_filter_and_failure_reporting(tmp_path):
     bad_case = {
         "id": "fail-01",
         "method": "depth",
-        "args": {"ref": 2.0, "ref_top": [0, 500], "ref_base": [0, 300], "top": [50, 450], "base": [50, 350], "horizon": 400},
+        "args": {
+            "ref": 2.0,
+            "ref_top": [0, 500],
+            "ref_base": [0, 300],
+            "top": [50, 450],
+            "base": [50, 350],
+            "horizon": 400,
+        },
         "truth": 1.0,
         "claim": 1.0,
         "expected_verdict": "TRUE",
@@ -202,9 +307,15 @@ def test_bench_tag_filter_and_failure_reporting(tmp_path):
         (cases_dir / f"{c['id']}.json").write_text(json.dumps(c), encoding="utf-8")
 
     r = run_cli(
-        str(BENCH), "run", "--tag", "smoke", "--json",
-        "--cases-dir", str(cases_dir),
-        "--results-dir", str(results_dir),
+        str(BENCH),
+        "run",
+        "--tag",
+        "smoke",
+        "--json",
+        "--cases-dir",
+        str(cases_dir),
+        "--results-dir",
+        str(results_dir),
     )
     assert r.returncode == 0
     payload = json.loads(r.stdout)
@@ -219,16 +330,29 @@ def test_compare_exits_1_on_broken_formula(tmp_path):
     cases_dir = tmp_path / "cases"
     results_dir = tmp_path / "results"
     r_gen = run_cli(
-        str(MAKE_SYN), "--seed", "1", "--n", "12", "--noise", "3",
-        "--no-adversarial", "--out-dir", str(cases_dir),
+        str(MAKE_SYN),
+        "--seed",
+        "1",
+        "--n",
+        "12",
+        "--noise",
+        "3",
+        "--no-adversarial",
+        "--out-dir",
+        str(cases_dir),
     )
     assert r_gen.returncode == 0
 
     r_ok = run_cli(
-        str(BENCH), "run", "--json",
-        "--cases-dir", str(cases_dir),
-        "--results-dir", str(results_dir),
-        "--measure", str(MEASURE),
+        str(BENCH),
+        "run",
+        "--json",
+        "--cases-dir",
+        str(cases_dir),
+        "--results-dir",
+        str(results_dir),
+        "--measure",
+        str(MEASURE),
     )
     assert r_ok.returncode == 0
     old_file = json.loads(r_ok.stdout)["saved_to"]
@@ -244,10 +368,15 @@ def test_compare_exits_1_on_broken_formula(tmp_path):
     )
 
     r_bad = run_cli(
-        str(BENCH), "run", "--json",
-        "--cases-dir", str(cases_dir),
-        "--results-dir", str(results_dir),
-        "--measure", str(broken),
+        str(BENCH),
+        "run",
+        "--json",
+        "--cases-dir",
+        str(cases_dir),
+        "--results-dir",
+        str(results_dir),
+        "--measure",
+        str(broken),
     )
     assert r_bad.returncode == 0
     new_file = json.loads(r_bad.stdout)["saved_to"]

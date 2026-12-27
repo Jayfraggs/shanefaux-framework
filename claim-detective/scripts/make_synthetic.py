@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generate synthetic pinhole-projection benchmark cases for claim-detective."""
+
 import argparse
 import json
 import random
@@ -25,8 +26,25 @@ def add_noise(pt, rng, sigma):
     return [round(rng.gauss(pt[0], sigma), 4), round(rng.gauss(pt[1], sigma), 4)]
 
 
-def make_case(case_id, rng, *, noise, ref_h, ref_x, ref_z, tgt_h, tgt_x, tgt_z,
-              horizon_offset, claim, expected_verdict, extra_tags, err, tol, horizon_err):
+def make_case(
+    case_id,
+    rng,
+    *,
+    noise,
+    ref_h,
+    ref_x,
+    ref_z,
+    tgt_h,
+    tgt_x,
+    tgt_z,
+    horizon_offset,
+    claim,
+    expected_verdict,
+    extra_tags,
+    err,
+    tol,
+    horizon_err,
+):
     rt = add_noise(project(ref_x, ref_h, ref_z), rng, noise)
     rb = add_noise(project(ref_x, 0.0, ref_z), rng, noise)
     t = add_noise(project(tgt_x, tgt_h, tgt_z), rng, noise)
@@ -82,24 +100,26 @@ def generate_cases(seed=1, n=40, noise=3.0, include_adversarial=True):
             claim = tgt_h * (1.0 + 0.35 * direction)
             expected = "FALSE"
         noise_tag = "noise-free" if noise == 0 else "noisy"
-        cases.append(make_case(
-            f"syn-depth-{i + 1:02d}",
-            rng,
-            noise=noise,
-            ref_h=ref_h,
-            ref_x=ref_x,
-            ref_z=ref_z,
-            tgt_h=tgt_h,
-            tgt_x=tgt_x,
-            tgt_z=tgt_z,
-            horizon_offset=0.0,
-            claim=claim,
-            expected_verdict=expected,
-            extra_tags=[noise_tag, "level"],
-            err=max(noise, 0.0),
-            tol=0.0 if noise == 0 else 0.01,
-            horizon_err=0.0 if noise == 0 else 5.0,
-        ))
+        cases.append(
+            make_case(
+                f"syn-depth-{i + 1:02d}",
+                rng,
+                noise=noise,
+                ref_h=ref_h,
+                ref_x=ref_x,
+                ref_z=ref_z,
+                tgt_h=tgt_h,
+                tgt_x=tgt_x,
+                tgt_z=tgt_z,
+                horizon_offset=0.0,
+                claim=claim,
+                expected_verdict=expected,
+                extra_tags=[noise_tag, "level"],
+                err=max(noise, 0.0),
+                tol=0.0 if noise == 0 else 0.01,
+                horizon_err=0.0 if noise == 0 else 5.0,
+            )
+        )
 
     for i in range(n_cant_tell):
         # Distant, shorter targets naturally produce >10% uncertainty under 3px + horizon error.
@@ -110,24 +130,26 @@ def generate_cases(seed=1, n=40, noise=3.0, include_adversarial=True):
         tgt_z = rng.uniform(8.5, 10.0)
         tgt_x = rng.uniform(0.4, 1.6)
         noise_tag = "noise-free" if noise == 0 else "noisy"
-        cases.append(make_case(
-            f"syn-cant-tell-{i + 1:02d}",
-            rng,
-            noise=noise,
-            ref_h=ref_h,
-            ref_x=ref_x,
-            ref_z=ref_z,
-            tgt_h=tgt_h,
-            tgt_x=tgt_x,
-            tgt_z=tgt_z,
-            horizon_offset=0.0,
-            claim=tgt_h,
-            expected_verdict="TRUE" if noise == 0 else "CANT_TELL",
-            extra_tags=[noise_tag, "level", *([] if noise == 0 else ["cant-tell"])],
-            err=0.0 if noise == 0 else max(noise, 3.0),
-            tol=0.0 if noise == 0 else 0.02,
-            horizon_err=0.0 if noise == 0 else 15.0,
-        ))
+        cases.append(
+            make_case(
+                f"syn-cant-tell-{i + 1:02d}",
+                rng,
+                noise=noise,
+                ref_h=ref_h,
+                ref_x=ref_x,
+                ref_z=ref_z,
+                tgt_h=tgt_h,
+                tgt_x=tgt_x,
+                tgt_z=tgt_z,
+                horizon_offset=0.0,
+                claim=tgt_h,
+                expected_verdict="TRUE" if noise == 0 else "CANT_TELL",
+                extra_tags=[noise_tag, "level", *([] if noise == 0 else ["cant-tell"])],
+                err=0.0 if noise == 0 else max(noise, 3.0),
+                tol=0.0 if noise == 0 else 0.02,
+                horizon_err=0.0 if noise == 0 else 15.0,
+            )
+        )
 
     if include_adversarial:
         n_bad = max(2, round(n * 0.2)) if n >= 5 else 2
@@ -139,24 +161,26 @@ def generate_cases(seed=1, n=40, noise=3.0, include_adversarial=True):
             tgt_z = rng.uniform(6.0, 10.0)
             tgt_x = rng.uniform(0.4, 1.6)
             offset = 40.0 if i % 2 == 0 else -40.0
-            cases.append(make_case(
-                f"syn-bad-horizon-{i + 1:02d}",
-                rng,
-                noise=noise,
-                ref_h=ref_h,
-                ref_x=ref_x,
-                ref_z=ref_z,
-                tgt_h=tgt_h,
-                tgt_x=tgt_x,
-                tgt_z=tgt_z,
-                horizon_offset=offset,
-                claim=tgt_h,
-                expected_verdict="TRUE",
-                extra_tags=["bad-horizon"],
-                err=max(noise, 0.0),
-                tol=0.0 if noise == 0 else 0.01,
-                horizon_err=0.0 if noise == 0 else 5.0,
-            ))
+            cases.append(
+                make_case(
+                    f"syn-bad-horizon-{i + 1:02d}",
+                    rng,
+                    noise=noise,
+                    ref_h=ref_h,
+                    ref_x=ref_x,
+                    ref_z=ref_z,
+                    tgt_h=tgt_h,
+                    tgt_x=tgt_x,
+                    tgt_z=tgt_z,
+                    horizon_offset=offset,
+                    claim=tgt_h,
+                    expected_verdict="TRUE",
+                    extra_tags=["bad-horizon"],
+                    err=max(noise, 0.0),
+                    tol=0.0 if noise == 0 else 0.01,
+                    horizon_err=0.0 if noise == 0 else 5.0,
+                )
+            )
 
     return cases
 

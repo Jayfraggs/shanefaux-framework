@@ -22,7 +22,9 @@ def test_status_change_without_evidence_rejected(tmp_path):
 def test_valid_update_logged_and_keeps_history(tmp_path):
     case_dir = tmp_path / "c2"
     theories.init_board(case_dir)
-    r1 = theories.update_theory(case_dir, "forced_perspective", "weakened", observation="photo.jpg:frame0:floor both feet touch line")
+    r1 = theories.update_theory(
+        case_dir, "forced_perspective", "weakened", observation="photo.jpg:frame0:floor both feet touch line"
+    )
     assert r1["live_count"] == 8
     r2 = theories.update_theory(case_dir, "forced_perspective", "ruled_out", run_path="runs/depth.json")
     assert r2["live_count"] == 7

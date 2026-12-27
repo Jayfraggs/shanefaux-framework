@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Rival explanations theory board for claim-detective (Pack 8.3a)."""
+
 import argparse
 import json
 import re
@@ -13,7 +14,10 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 from investigate.common import append_log, read_json, utc_now, write_json  # noqa: E402
 
 VALID_STATUS = {"untested", "supported", "weakened", "ruled_out"}
-INTENT_RE = re.compile(r"\b(intentionally|deliberately|lying|lied|deceive|deceiving|fraud|scam|scammer|malicious|on purpose)\b", re.IGNORECASE)
+INTENT_RE = re.compile(
+    r"\b(intentionally|deliberately|lying|lied|deceive|deceiving|fraud|scam|scammer|malicious|on purpose)\b",
+    re.IGNORECASE,
+)
 
 
 def die(msg, code=2):
@@ -26,10 +30,7 @@ def init_board(case_dir, theories_path=DEFAULT_THEORIES):
     board = {
         "schema": 1,
         "updated_at": utc_now(),
-        "theories": [
-            {**t, "evidence": [], "disputed": False}
-            for t in defaults
-        ],
+        "theories": [{**t, "evidence": [], "disputed": False} for t in defaults],
     }
     board_path = Path(case_dir) / "theories.json"
     write_json(board_path, board)
@@ -46,7 +47,9 @@ def update_theory(case_dir, theory_id, status, run_path=None, observation=None, 
         low_obs = observation.lower()
         if "nothing odd" in low_obs or "looks fine" in low_obs or "looks normal" in low_obs:
             if status == "ruled_out":
-                raise ValueError("cannot rule out a theory with 'nothing odd' — needs a test that could have gone the other way")
+                raise ValueError(
+                    "cannot rule out a theory with 'nothing odd' — needs a test that could have gone the other way"
+                )
 
     if status == "ruled_out" and not run_path and not falsifiable:
         raise ValueError("ruled_out requires a linked run or an explicitly falsifiable test (--falsifiable)")
@@ -79,7 +82,9 @@ def update_theory(case_dir, theory_id, status, run_path=None, observation=None, 
     live_count = sum(1 for t in board["theories"] if t["status"] != "ruled_out")
     warnings = []
     if live_count < 2:
-        warnings.append(f"fewer than two live theories remain ({live_count}); ensure alternatives were genuinely tested")
+        warnings.append(
+            f"fewer than two live theories remain ({live_count}); ensure alternatives were genuinely tested"
+        )
 
     write_json(board_path, board)
     append_log(
@@ -145,7 +150,15 @@ def main():
             board = init_board(a.case_dir)
             print(json.dumps(board, indent=2) if a.json else f"Initialized {len(board['theories'])} theories")
         elif a.cmd == "update":
-            res = update_theory(a.case_dir, a.id, a.status, run_path=a.run, observation=a.observation, falsifiable=a.falsifiable, disputed=a.disputed)
+            res = update_theory(
+                a.case_dir,
+                a.id,
+                a.status,
+                run_path=a.run,
+                observation=a.observation,
+                falsifiable=a.falsifiable,
+                disputed=a.disputed,
+            )
             print(json.dumps(res, indent=2) if a.json else f"{a.id} -> {a.status} (live={res['live_count']})")
         else:
             bp = Path(a.case_dir) / "theories.json"

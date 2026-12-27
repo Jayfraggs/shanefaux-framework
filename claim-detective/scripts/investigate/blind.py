@@ -8,6 +8,7 @@
 Any change or run recorded after reveal is saved as a NEW run unconditionally marked
 `"post_reveal": true` (cannot be cleared via CLI). Never overwrites an existing run.
 """
+
 import argparse
 import json
 import secrets
@@ -364,7 +365,11 @@ def main():
     pl = s.add_parser("lock", help="Lock points, reference choice, method, and tolerances.")
     pl.add_argument("--case-dir", required=True)
     pl.add_argument("--points", required=True, help="JSON file with clicked/confirmed points.")
-    pl.add_argument("--method", required=True, choices=("plane", "depth", "fall", "homography", "projectile", "collision", "buoyancy"))
+    pl.add_argument(
+        "--method",
+        required=True,
+        choices=("plane", "depth", "fall", "homography", "projectile", "collision", "buoyancy"),
+    )
     pl.add_argument("--ref", type=float)
     pl.add_argument("--tol", type=float, default=0.02)
     pl.add_argument("--err", type=float, default=3.0)

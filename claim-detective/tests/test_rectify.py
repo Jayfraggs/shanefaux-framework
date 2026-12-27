@@ -5,7 +5,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
@@ -69,12 +68,26 @@ def test_noise_free_homography_under_0_1_pct(tmp_path, yaw_deg):
     make_plane_image(img_path, corners=corners)
 
     r = run_cli(
-        str(RECTIFY), "--image", str(img_path),
-        "--corners", fmt_pts(corners),
-        "--width", "36", "--height", "80", "--unit", "in",
-        "--measure", fmt_pts([p1, p2]),
-        "--err", "0", "--tol", "0",
-        "--preview", str(preview_path), "--json",
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(corners),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--unit",
+        "in",
+        "--measure",
+        fmt_pts([p1, p2]),
+        "--err",
+        "0",
+        "--tol",
+        "0",
+        "--preview",
+        str(preview_path),
+        "--json",
     )
     assert r.returncode == 0, r.stderr
     data = json.loads(r.stdout)
@@ -97,8 +110,15 @@ def test_noisy_homography_coverage_100_seeds(yaw_deg):
         p1_noisy = j(p1)
         p2_noisy = j(p2)
         (lo, _mid, hi), _ = rectify.simulate(
-            c_noisy, 36.0, 80.0, p1_noisy, p2_noisy,
-            err=3.0, tol=0.0, n=500, seed=seed,
+            c_noisy,
+            36.0,
+            80.0,
+            p1_noisy,
+            p2_noisy,
+            err=3.0,
+            tol=0.0,
+            n=500,
+            seed=seed,
         )
         if lo <= truth <= hi:
             covered += 1
@@ -113,8 +133,17 @@ def test_refusals_wrong_order_nonconvex_collinear_tiny_and_degenerate(tmp_path):
     # 1. Wrongly ordered (counter-clockwise instead of TL TR BR BL clockwise)
     ccw = [(400, 200), (400, 800), (800, 800), (800, 200)]
     r_ccw = run_cli(
-        str(RECTIFY), "--image", str(img_path), "--corners", fmt_pts(ccw),
-        "--width", "36", "--height", "80", "--measure", meas,
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(ccw),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--measure",
+        meas,
     )
     assert r_ccw.returncode == 2
     assert "ordered" in r_ccw.stderr.lower()
@@ -122,8 +151,17 @@ def test_refusals_wrong_order_nonconvex_collinear_tiny_and_degenerate(tmp_path):
     # 2. Non-convex (indented corner)
     concave = [(400, 200), (800, 200), (550, 500), (400, 800)]
     r_nc = run_cli(
-        str(RECTIFY), "--image", str(img_path), "--corners", fmt_pts(concave),
-        "--width", "36", "--height", "80", "--measure", meas,
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(concave),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--measure",
+        meas,
     )
     assert r_nc.returncode == 2
     assert "non-convex" in r_nc.stderr.lower() or "self-intersecting" in r_nc.stderr.lower()
@@ -131,16 +169,34 @@ def test_refusals_wrong_order_nonconvex_collinear_tiny_and_degenerate(tmp_path):
     # 3. Self-intersecting bowtie
     bowtie = [(400, 200), (800, 800), (800, 200), (400, 800)]
     r_bt = run_cli(
-        str(RECTIFY), "--image", str(img_path), "--corners", fmt_pts(bowtie),
-        "--width", "36", "--height", "80", "--measure", meas,
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(bowtie),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--measure",
+        meas,
     )
     assert r_bt.returncode == 2
 
     # 4. Nearly collinear
     collin = [(400, 200), (600, 205), (800, 210), (500, 202)]
     r_col = run_cli(
-        str(RECTIFY), "--image", str(img_path), "--corners", fmt_pts(collin),
-        "--width", "36", "--height", "80", "--measure", meas,
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(collin),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--measure",
+        meas,
     )
     assert r_col.returncode == 2
     assert "collinear" in r_col.stderr.lower()
@@ -148,8 +204,17 @@ def test_refusals_wrong_order_nonconvex_collinear_tiny_and_degenerate(tmp_path):
     # 5. Tiny quad (< 1% of 1200x1000 = 12000 px^2; 50x50 = 2500 px^2)
     tiny = [(500, 500), (550, 500), (550, 550), (500, 550)]
     r_tiny = run_cli(
-        str(RECTIFY), "--image", str(img_path), "--corners", fmt_pts(tiny),
-        "--width", "36", "--height", "80", "--measure", "510,510 540,540",
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(tiny),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--measure",
+        "510,510 540,540",
     )
     assert r_tiny.returncode == 2
     assert "1%" in r_tiny.stderr
@@ -157,9 +222,21 @@ def test_refusals_wrong_order_nonconvex_collinear_tiny_and_degenerate(tmp_path):
     # 6. >5% of Monte Carlo simulations degenerate (huge --err on small valid quad)
     small_ok = [(400, 400), (520, 400), (520, 520), (400, 520)]  # 14400 px^2 (1.2%)
     r_deg = run_cli(
-        str(RECTIFY), "--image", str(img_path), "--corners", fmt_pts(small_ok),
-        "--width", "36", "--height", "36", "--measure", "420,420 500,500",
-        "--err", "80", "--runs", "400",
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(small_ok),
+        "--width",
+        "36",
+        "--height",
+        "36",
+        "--measure",
+        "420,420 500,500",
+        "--err",
+        "80",
+        "--runs",
+        "400",
     )
     assert r_deg.returncode == 2
     assert "degenerate" in r_deg.stderr.lower()
@@ -174,11 +251,24 @@ def test_warnings_extrapolation_and_wide_angle(tmp_path):
     far_p1 = corners[1]
     far_p2 = (corners[1][0] + 350.0, corners[1][1] + 50.0)
     r = run_cli(
-        str(RECTIFY), "--image", str(img_path),
-        "--corners", fmt_pts(corners),
-        "--width", "36", "--height", "80", "--unit", "in",
-        "--measure", fmt_pts([far_p1, far_p2]),
-        "--err", "2", "--tol", "0.01", "--json",
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(corners),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--unit",
+        "in",
+        "--measure",
+        fmt_pts([far_p1, far_p2]),
+        "--err",
+        "2",
+        "--tol",
+        "0.01",
+        "--json",
     )
     assert r.returncode == 0, r.stderr
     data = json.loads(r.stdout)
@@ -190,11 +280,21 @@ def test_warnings_extrapolation_and_wide_angle(tmp_path):
     img_no_exif = tmp_path / "noexif.jpg"
     make_plane_image(img_no_exif, corners=corners)
     r2 = run_cli(
-        str(RECTIFY), "--image", str(img_no_exif),
-        "--corners", fmt_pts(corners),
-        "--width", "36", "--height", "80", "--unit", "in",
-        "--measure", fmt_pts([corners[0], corners[2]]),
-        "--wide-angle", "--json",
+        str(RECTIFY),
+        "--image",
+        str(img_no_exif),
+        "--corners",
+        fmt_pts(corners),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--unit",
+        "in",
+        "--measure",
+        fmt_pts([corners[0], corners[2]]),
+        "--wide-angle",
+        "--json",
     )
     assert r2.returncode == 0
     assert any("wide-angle" in w.lower() for w in json.loads(r2.stdout)["warnings"])
@@ -232,9 +332,15 @@ def test_homography_card_and_bench_integration(tmp_path):
     (cases_dir / "homo-01.json").write_text(json.dumps(case), encoding="utf-8")
 
     r_b = run_cli(
-        str(BENCH), "run", "--tag", "plane-rect", "--json",
-        "--cases-dir", str(cases_dir),
-        "--results-dir", str(results_dir),
+        str(BENCH),
+        "run",
+        "--tag",
+        "plane-rect",
+        "--json",
+        "--cases-dir",
+        str(cases_dir),
+        "--results-dir",
+        str(results_dir),
     )
     assert r_b.returncode == 0, r_b.stderr
     bdata = json.loads(r_b.stdout)
@@ -244,19 +350,37 @@ def test_homography_card_and_bench_integration(tmp_path):
 
     # Render card with cyan homography quad.
     r_rec = run_cli(
-        str(RECTIFY), "--image", str(img_path),
-        "--corners", fmt_pts(corners),
-        "--width", "36", "--height", "80", "--unit", "in",
-        "--measure", fmt_pts([p1, p2]),
-        "--claim", str(round(truth, 2)), "--json",
+        str(RECTIFY),
+        "--image",
+        str(img_path),
+        "--corners",
+        fmt_pts(corners),
+        "--width",
+        "36",
+        "--height",
+        "80",
+        "--unit",
+        "in",
+        "--measure",
+        fmt_pts([p1, p2]),
+        "--claim",
+        str(round(truth, 2)),
+        "--json",
     )
     assert r_rec.returncode == 0
     res_json = tmp_path / "res.json"
     res_json.write_text(r_rec.stdout, encoding="utf-8")
     out_card = tmp_path / "card.png"
     r_card = run_cli(
-        str(CARD), "--image", str(img_path), "--result", str(res_json),
-        "--out", str(out_card), "--claim-text", "Door diagonal check",
+        str(CARD),
+        "--image",
+        str(img_path),
+        "--result",
+        str(res_json),
+        "--out",
+        str(out_card),
+        "--claim-text",
+        "Door diagonal check",
     )
     assert r_card.returncode == 0, r_card.stderr
     assert Image.open(out_card).size == (1080, 1920)

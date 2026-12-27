@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Sensitivity ranking and flip-point analysis for claim-detective (Packs 8.2a & 8.2b)."""
+
 import argparse
 import json
 import sys
@@ -66,14 +67,16 @@ def rank_suspects(spec, n=2000, seed=1):
     f_obs_res = run_budget(frozen_obs, n=n, seed=seed)
     f_obs_var = ((f_obs_res["high"] - f_obs_res["low"]) / (2.0 * 1.96)) ** 2
     obs_share = ((base_var - f_obs_var) / base_var) if base_var > 1e-12 else 0.0
-    ranked.append({
-        "id": "observed",
-        "label": "Observed measurement",
-        "low": float(observed["low"]),
-        "high": float(observed["high"]),
-        "swing": float(obs_swing),
-        "variance_share_approx": float(max(0.0, obs_share)),
-    })
+    ranked.append(
+        {
+            "id": "observed",
+            "label": "Observed measurement",
+            "low": float(observed["low"]),
+            "high": float(observed["high"]),
+            "swing": float(obs_swing),
+            "variance_share_approx": float(max(0.0, obs_share)),
+        }
+    )
 
     for t in terms:
         tid = t["id"]
@@ -82,29 +85,25 @@ def rank_suspects(spec, n=2000, seed=1):
         swing = abs(v_hi - v_lo)
 
         t_mid = 0.5 * (float(t["low"]) + float(t["high"]))
-        frozen_terms = [
-            ({**x, "low": t_mid, "high": t_mid} if x["id"] == tid else x)
-            for x in terms
-        ]
+        frozen_terms = [({**x, "low": t_mid, "high": t_mid} if x["id"] == tid else x) for x in terms]
         f_res = run_budget({**spec, "terms": frozen_terms}, n=n, seed=seed)
         f_var = ((f_res["high"] - f_res["low"]) / (2.0 * 1.96)) ** 2
         share = ((base_var - f_var) / base_var) if base_var > 1e-12 else 0.0
 
-        ranked.append({
-            "id": tid,
-            "label": t.get("label") or tid.replace("_", " ").capitalize(),
-            "op": t["op"],
-            "low": float(t["low"]),
-            "high": float(t["high"]),
-            "swing": float(swing),
-            "variance_share_approx": float(max(0.0, share)),
-        })
+        ranked.append(
+            {
+                "id": tid,
+                "label": t.get("label") or tid.replace("_", " ").capitalize(),
+                "op": t["op"],
+                "low": float(t["low"]),
+                "high": float(t["high"]),
+                "swing": float(swing),
+                "variance_share_approx": float(max(0.0, share)),
+            }
+        )
 
     ranked.sort(key=lambda r: r["swing"], reverse=True)
-    top3 = [
-        f"{r['label']} can move this by {r['swing']:.1f} {unit}."
-        for r in ranked[:3]
-    ]
+    top3 = [f"{r['label']} can move this by {r['swing']:.1f} {unit}." for r in ranked[:3]]
     return {
         "schema": 1,
         "method": "sensitivity-rank",
@@ -144,6 +143,7 @@ def _verdict_at_override(spec, overrides):
     val_hi = eval_at_terms(obs["high"], terms, overrides)
     lo_s, hi_s = min(val_lo, val_hi), max(val_lo, val_hi)
     from measure import verdict as compute_verdict
+
     return compute_verdict(lo_s, val_mid, hi_s, float(claim), point_sources=spec.get("point_sources"))
 
 
@@ -193,14 +193,16 @@ def find_flip_points(spec, n=2000, seed=1):
             fragile_reasons.append(f"{r['id']} flips verdict at {flip_val:.2f}")
         else:
             msg = f"No plausible value changes the verdict (searched 2x configured range [{s_lo:.2f}, {s_hi:.2f}])."
-        single_flips.append({
-            "id": r["id"],
-            "label": r["label"],
-            "search_range": [s_lo, s_hi],
-            "flip_value": flip_val,
-            "flipped_to": new_v,
-            "summary": msg,
-        })
+        single_flips.append(
+            {
+                "id": r["id"],
+                "label": r["label"],
+                "search_range": [s_lo, s_hi],
+                "flip_value": flip_val,
+                "flipped_to": new_v,
+                "summary": msg,
+            }
+        )
 
     # Pairwise flips among top 3 terms (checks corners of their configured ranges).
     pair_flips = []
@@ -234,7 +236,9 @@ def find_flip_points(spec, n=2000, seed=1):
         "unit": unit,
         "base_verdict": base_verdict,
         "robustness": robustness,
-        "robustness_reason": "; ".join(fragile_reasons) if fragile_reasons else "no single or pairwise plausible change flips the verdict",
+        "robustness_reason": "; ".join(fragile_reasons)
+        if fragile_reasons
+        else "no single or pairwise plausible change flips the verdict",
         "single_flips": single_flips,
         "pair_flips": pair_flips,
         "assumptions": ["search covers up to 2x the configured range for each top suspect"],
@@ -254,7 +258,9 @@ def cmd_rank(a):
             print(line)
         print("All inputs:")
         for r in res["ranked"]:
-            print(f"  {r['id']:<18} swing={r['swing']:.2f} {res['unit']}  var_share~{r['variance_share_approx'] * 100:.1f}%")
+            print(
+                f"  {r['id']:<18} swing={r['swing']:.2f} {res['unit']}  var_share~{r['variance_share_approx'] * 100:.1f}%"
+            )
 
 
 def cmd_flip(a):

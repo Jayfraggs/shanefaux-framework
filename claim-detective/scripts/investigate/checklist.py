@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build error-budget terms from the visibility checklist (Pack 8.1b)."""
+
 import argparse
 import json
 import sys
@@ -26,15 +27,17 @@ def build_terms_from_checklist(checklist, corrections_path=DEFAULT_CORRECTIONS):
 
     def add_term(key, evidence, basis):
         row = table[key]
-        terms.append({
-            "id": key,
-            "op": row["op"],
-            "low": float(row["low"]),
-            "high": float(row["high"]),
-            "basis": basis,
-            "evidence": evidence,
-            "source": row.get("source", "assumption"),
-        })
+        terms.append(
+            {
+                "id": key,
+                "op": row["op"],
+                "low": float(row["low"]),
+                "high": float(row["high"]),
+                "basis": basis,
+                "evidence": evidence,
+                "source": row.get("source", "assumption"),
+            }
+        )
 
     # Feet and floor contact
     feet_vis = checklist.get("feet_visible", "not_visible")
@@ -125,7 +128,11 @@ def main():
     res = build_terms_from_checklist(read_json(cp), a.corrections)
     if a.out:
         write_json(a.out, res)
-    print(json.dumps(res, indent=2) if a.json else f"{len(res['terms'])} term(s), force_cant_tell={res['force_cant_tell']}")
+    print(
+        json.dumps(res, indent=2)
+        if a.json
+        else f"{len(res['terms'])} term(s), force_cant_tell={res['force_cant_tell']}"
+    )
 
 
 if __name__ == "__main__":

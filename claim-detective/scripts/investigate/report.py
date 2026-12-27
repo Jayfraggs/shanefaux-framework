@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Case-file markdown report and video script generator (Packs 8.8a & 8.8b)."""
+
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
@@ -12,8 +12,14 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 from investigate.common import read_json  # noqa: E402
 
 SECRET_PATTERNS = [
-    re.compile(r"\b(?:GPS\w*|SerialNumber|LensSerialNumber|InternalSerialNumber|BodySerialNumber)\s*[:=]\s*[^\s,;]+", re.IGNORECASE),
-    re.compile(r"\b(?:GPSLatitude|GPSLongitude|GPSPosition|SerialNumber|LensSerialNumber|InternalSerialNumber|BodySerialNumber)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:GPS\w*|SerialNumber|LensSerialNumber|InternalSerialNumber|BodySerialNumber)\s*[:=]\s*[^\s,;]+",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:GPSLatitude|GPSLongitude|GPSPosition|SerialNumber|LensSerialNumber|InternalSerialNumber|BodySerialNumber)\b",
+        re.IGNORECASE,
+    ),
     re.compile(r"-?\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}"),  # raw lat,lon coordinates
 ]
 
@@ -149,9 +155,13 @@ def build_case_report(case_dir, assert_numbers=None):
         s = budget["as_seen"]
         c = budget["corrected"]
         lines.append(f"- As seen: `{s['mid']:.2f} {s['unit']}` (`{s['low']:.2f}` to `{s['high']:.2f}`) [run:budget]")
-        lines.append(f"- Corrected ({budget.get('quantity', 'value')}): `{c['mid']:.2f} {c['unit']}` (`{c['low']:.2f}` to `{c['high']:.2f}`) [run:budget]")
+        lines.append(
+            f"- Corrected ({budget.get('quantity', 'value')}): `{c['mid']:.2f} {c['unit']}` (`{c['low']:.2f}` to `{c['high']:.2f}`) [run:budget]"
+        )
     elif latest and latest.get("estimate") is not None:
-        lines.append(f"- As seen: `{latest['estimate']:.2f} {unit}` (`{latest['low']:.2f}` to `{latest['high']:.2f}`) [run:{rid}]")
+        lines.append(
+            f"- As seen: `{latest['estimate']:.2f} {unit}` (`{latest['low']:.2f}` to `{latest['high']:.2f}`) [run:{rid}]"
+        )
         lines.append("- Corrected: not done")
     else:
         lines.append("- not done")
@@ -166,7 +176,9 @@ def build_case_report(case_dir, assert_numbers=None):
         if forensics:
             priv = forensics.get("privacy") or {}
             loc_note = "location data present (redacted)" if priv.get("location_present") else "no location recorded"
-            ser_note = "serial number present (redacted)" if priv.get("serial_numbers_present") else "no serial recorded"
+            ser_note = (
+                "serial number present (redacted)" if priv.get("serial_numbers_present") else "no serial recorded"
+            )
             lines.append(f"- Metadata summary (recorded, never proven): {loc_note}; {ser_note}")
             for w in forensics.get("warnings") or []:
                 lines.append(f"  - Warning: {_strip_private(w)}")
@@ -240,7 +252,9 @@ def build_case_report(case_dir, assert_numbers=None):
 
     # 11. How to check it yourself
     lines.append("## 11. How to Check It Yourself")
-    lines.append("- Re-run the scripts in `claim-detective/scripts/` against the hashed media listed above and compare with `cases/<id>/runs/`.")
+    lines.append(
+        "- Re-run the scripts in `claim-detective/scripts/` against the hashed media listed above and compare with `cases/<id>/runs/`."
+    )
     lines.append("- Check every assumption and try varying the largest suspect term.")
     lines.append("")
 
@@ -254,14 +268,38 @@ def _count_words(text):
 def _pad_to_budget(beats, target_words):
     """Add neutral, fact-free pacing filler notes (never inventing numbers) to hit ±10% target."""
     fillers = [
-        ("We keep every single assumption right out in the open, because small choices change the final range more than most people expect.", "Assumptions card highlight"),
-        ("If you want to double-check our work, pause the frame, grab the grid overlay, and read the exact pixel coordinates yourself.", "Show measure.py grid overlay"),
-        ("No shortcuts and no mental math here — every number comes straight from the logged runs so the check stays completely repeatable.", "Show case log summary"),
-        ("We also keep the original unedited frame beside our overlay, so you can immediately spot if a click drifted even slightly off target.", "Split-screen original vs overlay"),
-        ("Remember that a single picture only captures one angle in time, so we label uncertainty honestly instead of forcing a dramatic answer.", "Highlight 95% interval bar"),
-        ("Even when an estimate looks tight on paper, checking a second independent reference tells us whether our setup is really solid.", "Show witness comparison card"),
-        ("Notice we are testing the claim and the geometry, never guessing at anyone's intent behind the camera or the post itself.", "Show scope note graphic"),
-        ("Every step is stored in an append-only case log so anyone can trace how the measurement moved from start to finish.", "Scroll through log.jsonl snippet"),
+        (
+            "We keep every single assumption right out in the open, because small choices change the final range more than most people expect.",
+            "Assumptions card highlight",
+        ),
+        (
+            "If you want to double-check our work, pause the frame, grab the grid overlay, and read the exact pixel coordinates yourself.",
+            "Show measure.py grid overlay",
+        ),
+        (
+            "No shortcuts and no mental math here — every number comes straight from the logged runs so the check stays completely repeatable.",
+            "Show case log summary",
+        ),
+        (
+            "We also keep the original unedited frame beside our overlay, so you can immediately spot if a click drifted even slightly off target.",
+            "Split-screen original vs overlay",
+        ),
+        (
+            "Remember that a single picture only captures one angle in time, so we label uncertainty honestly instead of forcing a dramatic answer.",
+            "Highlight 95% interval bar",
+        ),
+        (
+            "Even when an estimate looks tight on paper, checking a second independent reference tells us whether our setup is really solid.",
+            "Show witness comparison card",
+        ),
+        (
+            "Notice we are testing the claim and the geometry, never guessing at anyone's intent behind the camera or the post itself.",
+            "Show scope note graphic",
+        ),
+        (
+            "Every step is stored in an append-only case log so anyone can trace how the measurement moved from start to finish.",
+            "Scroll through log.jsonl snippet",
+        ),
     ]
     total = sum(_count_words(s) for s, _ in beats)
     idx = 0
@@ -299,8 +337,12 @@ def build_video_script(case_dir, seconds=60):
     claim_phrase = f"{claim:g} {unit}" if claim is not None else "this number"
     est_phrase = f"{est:.1f} {unit} ({lo:.1f} to {hi:.1f})" if est is not None else "unmeasured"
     top_sus = ((suspects or {}).get("top_3") or ["our biggest assumption needs testing"])[0]
-    flip_line = ((flips or {}).get("single_flips") or [{"summary": "We checked what flips this verdict."}])[0]["summary"]
-    ruled = [t["id"].replace("_", " ") for t in ((theories or {}).get("theories") or []) if t.get("status") == "ruled_out"]
+    flip_line = ((flips or {}).get("single_flips") or [{"summary": "We checked what flips this verdict."}])[0][
+        "summary"
+    ]
+    ruled = [
+        t["id"].replace("_", " ") for t in ((theories or {}).get("theories") or []) if t.get("status") == "ruled_out"
+    ]
     ruled_line = (
         f"Evidence ruled out {', '.join(ruled)}."
         if ruled
@@ -314,7 +356,10 @@ def build_video_script(case_dir, seconds=60):
 
     beats = [
         ("Does this claim hold up under real geometry? Let's check.", "Hook title + unedited frame"),
-        (f"The claim is {claim_phrase}. We inspect the file and lock our frame first.", "Original clip / claim overlay"),
+        (
+            f"The claim is {claim_phrase}. We inspect the file and lock our frame first.",
+            "Original clip / claim overlay",
+        ),
         (f"Our first measurement reads {est_phrase} with modeled error.", "Evidence card: cyan & yellow lines"),
         (f"But wait — {top_sus}", "Zoom into biggest suspect term"),
         (f"We tested it: {flip_line}", "Flip-point slider graphic"),

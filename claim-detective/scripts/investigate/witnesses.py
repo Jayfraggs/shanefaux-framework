@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Independent witness planner and disagreement analyzer (Packs 8.4a & 8.4b)."""
+
 import argparse
 import json
 import sys
@@ -57,12 +58,14 @@ def plan_witnesses(witnesses_list):
             if indep:
                 independent_graph[i].add(j)
                 independent_graph[j].add(i)
-            pairs.append({
-                "a": w1.get("id", f"w{i+1}"),
-                "b": w2.get("id", f"w{j+1}"),
-                "shared": shared,
-                "independent": indep,
-            })
+            pairs.append(
+                {
+                    "a": w1.get("id", f"w{i + 1}"),
+                    "b": w2.get("id", f"w{j + 1}"),
+                    "shared": shared,
+                    "independent": indep,
+                }
+            )
 
     # Greedy select up to 3 mutually independent witnesses.
     selected_idx = []
@@ -83,7 +86,7 @@ def plan_witnesses(witnesses_list):
     return {
         "schema": 1,
         "method": "witness-plan",
-        "selected": [witnesses_list[i].get("id", f"w{i+1}") for i in selected_idx],
+        "selected": [witnesses_list[i].get("id", f"w{i + 1}") for i in selected_idx],
         "independent_count": len(selected_idx),
         "distinct_references": sorted(refs),
         "pairs": pairs,
@@ -137,13 +140,15 @@ def compare_witnesses(witnesses_list, conflict_checks=None, claim=None):
         wid = w.get("id", f"w{i + 1}")
         if w.get("defect"):
             # Drop only for a documented defect, and keep it visible in output.
-            dropped.append({
-                "id": wid,
-                "defect": str(w["defect"]),
-                "low": w.get("low"),
-                "estimate": w.get("estimate"),
-                "high": w.get("high"),
-            })
+            dropped.append(
+                {
+                    "id": wid,
+                    "defect": str(w["defect"]),
+                    "low": w.get("low"),
+                    "estimate": w.get("estimate"),
+                    "high": w.get("high"),
+                }
+            )
         else:
             active.append({**w, "id": wid})
 
@@ -174,8 +179,7 @@ def compare_witnesses(witnesses_list, conflict_checks=None, claim=None):
 
     checks_in = conflict_checks or {}
     checklist_report = [
-        {"check": key, "finding": checks_in.get(key, "not yet checked")}
-        for key in CONFLICT_CHECK_ORDER
+        {"check": key, "finding": checks_in.get(key, "not yet checked")} for key in CONFLICT_CHECK_ORDER
     ]
 
     warnings = []

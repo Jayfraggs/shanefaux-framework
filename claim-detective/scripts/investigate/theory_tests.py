@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Diagnostic tests for rival explanations (Pack 8.3b)."""
+
 import argparse
 import csv
 import json
@@ -13,8 +14,6 @@ import numpy as np
 G = 9.80665
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS_DIR))
-
-from investigate.common import write_json  # noqa: E402
 
 
 def die(msg, code=2):
@@ -65,7 +64,9 @@ def test_playback_speed(a_fit, scale_factor=1.0):
         ],
         "recommendation": "Cross-check with a second independent clock (e.g. pendulum) or second physical scale before calling it.",
         "assumptions": ["free fall with negligible drag", "vertical axis roughly square to camera"],
-        "warnings": [] if abs(k - 1.0) <= 0.05 else [f"fitted a={a_fit:.2f} m/s^2 gives k={k:.3f} ({direction}); check scale too"],
+        "warnings": []
+        if abs(k - 1.0) <= 0.05
+        else [f"fitted a={a_fit:.2f} m/s^2 gives k={k:.3f} ({direction}); check scale too"],
     }
 
 
@@ -77,10 +78,10 @@ def test_hidden_support(timestamps, y_m, uncertainty_m=0.02):
         raise ValueError("need at least 4 matching (t, y) samples")
     t_rel = t - t[0]
     # Fit y(t) = y0 + v0*t + 0.5*g*t^2 by fixing acceleration to G!
-    target = y - 0.5 * G * (t_rel ** 2)
+    target = y - 0.5 * G * (t_rel**2)
     X = np.column_stack([np.ones_like(t_rel), t_rel])
     beta, _, _, _ = np.linalg.lstsq(X, target, rcond=None)
-    y_pred = beta[0] + beta[1] * t_rel + 0.5 * G * (t_rel ** 2)
+    y_pred = beta[0] + beta[1] * t_rel + 0.5 * G * (t_rel**2)
     resids = y - y_pred
     flagged_frames = [
         {"index": int(i), "t": float(t[i]), "residual_m": float(resids[i])}
@@ -96,7 +97,9 @@ def test_hidden_support(timestamps, y_m, uncertainty_m=0.02):
         "flagged_frames": flagged_frames,
         "status": "inconsistent" if flagged_frames else "consistent",
         "assumptions": [f"y increases downward, free fall g={G} m/s^2, negligible air drag"],
-        "warnings": [f"{len(flagged_frames)} frame(s) deviate from gravity by > {uncertainty_m} m"] if flagged_frames else [],
+        "warnings": [f"{len(flagged_frames)} frame(s) deviate from gravity by > {uncertainty_m} m"]
+        if flagged_frames
+        else [],
     }
 
 
@@ -132,11 +135,7 @@ def test_cut_or_composite(clip_path, spike_factor=6.0):
     mad = float(np.median(np.abs(arr - med)))
     # Robust spike threshold: handles clean clips with nearly constant small motion diff.
     thresh = max(15.0, med + spike_factor * max(mad, 0.5))
-    spikes = [
-        {"frame": int(i + 1), "mean_diff": float(d)}
-        for i, d in enumerate(diffs)
-        if d > thresh
-    ]
+    spikes = [{"frame": int(i + 1), "mean_diff": float(d)} for i, d in enumerate(diffs) if d > thresh]
     flagged = bool(spikes or dups)
     return {
         "schema": 1,

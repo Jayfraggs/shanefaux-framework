@@ -13,19 +13,44 @@ from investigate import report  # noqa: E402
 
 def build_fixture_case(case_dir):
     (case_dir / "runs").mkdir(parents=True, exist_ok=True)
-    (case_dir / "case.json").write_text(json.dumps({
-        "schema": 1, "id": "demo-01", "claim_hash": "a" * 64,
-        "media": [{"path": "photo.jpg", "sha256": "b" * 64}],
-    }), encoding="utf-8")
-    (case_dir / "runs" / "r1.json").write_text(json.dumps({
-        "schema": 1, "method": "plane", "estimate": 75.8, "low": 73.9, "high": 77.8,
-        "unit": "in", "claim": 79, "verdict": "FALSE", "blind_status": "blind",
-        "assumptions": ["same distance"], "warnings": [],
-    }), encoding="utf-8")
-    (case_dir / "forensics.json").write_text(json.dumps({
-        "privacy": {"location_present": True, "serial_numbers_present": True},
-        "warnings": ["GPSLatitude=37.7749, GPSLongitude=-122.4194 SerialNumber=SECRET999"],
-    }), encoding="utf-8")
+    (case_dir / "case.json").write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "id": "demo-01",
+                "claim_hash": "a" * 64,
+                "media": [{"path": "photo.jpg", "sha256": "b" * 64}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (case_dir / "runs" / "r1.json").write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "method": "plane",
+                "estimate": 75.8,
+                "low": 73.9,
+                "high": 77.8,
+                "unit": "in",
+                "claim": 79,
+                "verdict": "FALSE",
+                "blind_status": "blind",
+                "assumptions": ["same distance"],
+                "warnings": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (case_dir / "forensics.json").write_text(
+        json.dumps(
+            {
+                "privacy": {"location_present": True, "serial_numbers_present": True},
+                "warnings": ["GPSLatitude=37.7749, GPSLongitude=-122.4194 SerialNumber=SECRET999"],
+            }
+        ),
+        encoding="utf-8",
+    )
 
 
 def test_case_report_sections_order_and_privacy(tmp_path):
@@ -34,10 +59,17 @@ def test_case_report_sections_order_and_privacy(tmp_path):
     md = report.build_case_report(case_dir)
 
     expected_headings = [
-        "## 1. Claim", "## 2. Verdict", "## 3. Estimate", "## 4. Evidence",
-        "## 5. Error Budget Waterfall", "## 6. Biggest Suspect and Flip Value",
-        "## 7. Theory Board", "## 8. Witnesses", "## 9. Physics Clues",
-        "## 10. What Would Change the Verdict", "## 11. How to Check It Yourself",
+        "## 1. Claim",
+        "## 2. Verdict",
+        "## 3. Estimate",
+        "## 4. Evidence",
+        "## 5. Error Budget Waterfall",
+        "## 6. Biggest Suspect and Flip Value",
+        "## 7. Theory Board",
+        "## 8. Witnesses",
+        "## 9. Physics Clues",
+        "## 10. What Would Change the Verdict",
+        "## 11. How to Check It Yourself",
     ]
     positions = [md.index(h) for h in expected_headings]
     assert positions == sorted(positions)
@@ -54,5 +86,9 @@ def test_number_absent_from_runs_fails_build(tmp_path):
         report.build_case_report(case_dir, assert_numbers=[999.99])
 
     out_md = tmp_path / "case.md"
-    r = subprocess.run([sys.executable, str(REPORT), str(case_dir), "--out", str(out_md), "--assert-number", "999.99"], capture_output=True, text=True)
+    r = subprocess.run(
+        [sys.executable, str(REPORT), str(case_dir), "--out", str(out_md), "--assert-number", "999.99"],
+        capture_output=True,
+        text=True,
+    )
     assert r.returncode == 2

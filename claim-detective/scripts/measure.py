@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Measurement tools for claim-detective. Only `grid` needs Pillow."""
+
 import argparse, json, math, random, sys
 
 G = 9.80665
+
 
 def pt(s):
     parts = s.split(",")
@@ -16,11 +18,13 @@ def pt(s):
         raise argparse.ArgumentTypeError(f"non-finite coordinates {s!r}")
     return (x, y)
 
+
 def plane(ref, rt, rb, t, b, **_):
     ref_px = math.dist(rt, rb)
     if ref_px == 0:
         raise ValueError("reference top and base must be distinct points")
     return ref * math.dist(t, b) / ref_px
+
 
 def depth(ref, rt, rb, t, b, horizon):
     """Single-view height, level camera, flat ground."""
@@ -30,6 +34,7 @@ def depth(ref, rt, rb, t, b, horizon):
     camera = ref * (rb[1] - horizon) / (rb[1] - rt[1])
     return camera * (b[1] - t[1]) / (b[1] - horizon)
 
+
 def has_unconfirmed_points(point_sources):
     if not point_sources:
         return False
@@ -38,6 +43,7 @@ def has_unconfirmed_points(point_sources):
     else:
         vals = point_sources
     return any(str(v).strip().lower() == "auto" for v in vals if v is not None)
+
 
 def load_point_sources(points_json=None, point_sources_arg=None):
     sources = {}
@@ -71,6 +77,7 @@ def load_point_sources(points_json=None, point_sources_arg=None):
                 sources[f"p{len(sources)}"] = item
     return sources
 
+
 def verdict(low, mid, high, claim, point_sources=None):
     if has_unconfirmed_points(point_sources):
         return "CANT_TELL"
@@ -82,13 +89,15 @@ def verdict(low, mid, high, claim, point_sources=None):
         return "TRUE"
     return "CANT_TELL"
 
+
 def simulate(fn, a, n=4000):
     rng = random.Random(1)
     j = lambda p: (rng.gauss(p[0], a.err), rng.gauss(p[1], a.err))
     out = []
     for _ in range(n):
-        kw = dict(ref=a.ref * (1 + rng.uniform(-a.tol, a.tol)),
-                  rt=j(a.ref_top), rb=j(a.ref_base), t=j(a.top), b=j(a.base))
+        kw = dict(
+            ref=a.ref * (1 + rng.uniform(-a.tol, a.tol)), rt=j(a.ref_top), rb=j(a.ref_base), t=j(a.top), b=j(a.base)
+        )
         if a.cmd == "depth":
             kw["horizon"] = rng.gauss(a.horizon, a.horizon_err)
         try:
@@ -103,7 +112,10 @@ def simulate(fn, a, n=4000):
     out.sort()
     return tuple(out[int(len(out) * q)] for q in (0.025, 0.5, 0.975))
 
-def build_result(method, lo, mid, hi, unit, claim, assumptions, warnings=None, points=None, extra=None, point_sources=None):
+
+def build_result(
+    method, lo, mid, hi, unit, claim, assumptions, warnings=None, points=None, extra=None, point_sources=None
+):
     warn = list(warnings or [])
     if mid != 0 and (hi - lo) > 0.1 * mid:
         warn.append("range is wide (>10% of estimate)")
@@ -129,6 +141,7 @@ def build_result(method, lo, mid, hi, unit, claim, assumptions, warnings=None, p
         res.update(extra)
     return res
 
+
 def report(lo, mid, hi, claim, point_sources=None):
     print(f"estimate {mid:.2f}   95% range {lo:.2f} to {hi:.2f} (modeled error only)")
     if has_unconfirmed_points(point_sources):
@@ -141,8 +154,10 @@ def report(lo, mid, hi, claim, point_sources=None):
         if ok and (hi - lo) > 0.1 * mid:
             print("range is wide: verdict should be CAN'T TELL")
 
+
 def grid(src, dst, step):
     from PIL import Image, ImageDraw, UnidentifiedImageError
+
     try:
         im = Image.open(src).convert("RGB")  # pixel coords match this unrotated file
     except (OSError, UnidentifiedImageError) as exc:
@@ -150,19 +165,25 @@ def grid(src, dst, step):
         raise SystemExit(2)
     d = ImageDraw.Draw(im)
     for x in range(0, im.width, step):
-        d.line([(x, 0), (x, im.height)], fill=(0, 255, 255)); d.text((x + 2, 2), str(x), fill=(255, 0, 0))
+        d.line([(x, 0), (x, im.height)], fill=(0, 255, 255))
+        d.text((x + 2, 2), str(x), fill=(255, 0, 0))
     for y in range(0, im.height, step):
-        d.line([(0, y), (im.width, y)], fill=(0, 255, 255)); d.text((2, y + 2), str(y), fill=(255, 0, 0))
+        d.line([(0, y), (im.width, y)], fill=(0, 255, 255))
+        d.text((2, y + 2), str(y), fill=(255, 0, 0))
     try:
         im.save(dst)
     except (OSError, ValueError) as exc:
         print(f"Cannot save grid {dst!r}: {exc}", file=sys.stderr)
         raise SystemExit(2)
 
+
 def main():
     p = argparse.ArgumentParser()
     s = p.add_subparsers(dest="cmd", required=True)
-    g = s.add_parser("grid"); g.add_argument("src"); g.add_argument("dst"); g.add_argument("--step", type=int, default=100)
+    g = s.add_parser("grid")
+    g.add_argument("src")
+    g.add_argument("dst")
+    g.add_argument("--step", type=int, default=100)
     for name in ("plane", "depth"):
         c = s.add_parser(name)
         c.add_argument("--ref", type=float, required=True)
@@ -179,7 +200,8 @@ def main():
             c.add_argument("--horizon", type=float, required=True)
             c.add_argument("--horizon-err", type=float, default=10)
     f = s.add_parser("fall", help="drop height in metres, ignoring air drag")
-    f.add_argument("--frames", type=float, required=True); f.add_argument("--fps", type=float, required=True)
+    f.add_argument("--frames", type=float, required=True)
+    f.add_argument("--fps", type=float, required=True)
     f.add_argument("--claim", type=float)
     f.add_argument("--unit", default="m")
     f.add_argument("--points-json", help="Optional detect.py proposal/confirmed JSON to enforce confirmation gate.")
@@ -198,7 +220,12 @@ def main():
         lo, mid, hi = h(a.frames - 1), h(a.frames), h(a.frames + 1)
         if a.json:
             res = build_result(
-                "fall", lo, mid, hi, a.unit, a.claim,
+                "fall",
+                lo,
+                mid,
+                hi,
+                a.unit,
+                a.claim,
                 assumptions=["real-time footage", "starts at rest", "no air drag"],
                 point_sources=sources,
             )
@@ -229,12 +256,21 @@ def main():
             if a.cmd == "depth":
                 extra["horizon"] = float(a.horizon)
             res = build_result(
-                a.cmd, lo, mid, hi, a.unit, a.claim, assumptions,
-                points=points, extra=extra, point_sources=sources,
+                a.cmd,
+                lo,
+                mid,
+                hi,
+                a.unit,
+                a.claim,
+                assumptions,
+                points=points,
+                extra=extra,
+                point_sources=sources,
             )
             print(json.dumps(res))
         else:
             report(lo, mid, hi, a.claim, point_sources=sources)
+
 
 if __name__ == "__main__":
     main()

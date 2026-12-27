@@ -24,8 +24,24 @@ def test_exact_185_minus_footwear_and_hair():
         "quantity": "barefoot_height",
         "claim": 180.5,
         "terms": [
-            {"id": "footwear", "op": "subtract", "low": 2, "high": 4, "basis": "sneakers", "evidence": "seen", "source": "assumption"},
-            {"id": "hair", "op": "subtract", "low": 0, "high": 3, "basis": "hair volume", "evidence": "seen", "source": "assumption"},
+            {
+                "id": "footwear",
+                "op": "subtract",
+                "low": 2,
+                "high": 4,
+                "basis": "sneakers",
+                "evidence": "seen",
+                "source": "assumption",
+            },
+            {
+                "id": "hair",
+                "op": "subtract",
+                "low": 0,
+                "high": 3,
+                "basis": "hair volume",
+                "evidence": "seen",
+                "source": "assumption",
+            },
         ],
     }
     res = budget.run_budget(spec, n=4000, seed=1)
@@ -52,7 +68,15 @@ def test_no_terms_reproducibility_and_grouped_draw():
         "observed": {"low": 100, "mid": 100, "high": 100, "unit": "cm"},
         "terms": [
             {"id": "a", "group": "cam", "op": "add", "low": 0, "high": 10, "evidence": "seen", "source": "assumption"},
-            {"id": "b", "group": "cam", "op": "subtract", "low": 0, "high": 10, "evidence": "seen", "source": "assumption"},
+            {
+                "id": "b",
+                "group": "cam",
+                "op": "subtract",
+                "low": 0,
+                "high": 10,
+                "evidence": "seen",
+                "source": "assumption",
+            },
         ],
     }
     gr = budget.run_budget(g_spec, seed=1)
@@ -74,12 +98,26 @@ def test_double_counted_term_raises_and_card_renders(tmp_path):
 
     spec_p = tmp_path / "spec.json"
     out_p = tmp_path / "res.json"
-    spec_p.write_text(json.dumps({
-        "observed": {"low": 183, "mid": 185, "high": 187, "unit": "cm"},
-        "quantity": "barefoot_height",
-        "claim": 185,
-        "terms": [{"id": "footwear", "op": "subtract", "low": 2, "high": 4, "evidence": "seen", "source": "assumption"}],
-    }), encoding="utf-8")
+    spec_p.write_text(
+        json.dumps(
+            {
+                "observed": {"low": 183, "mid": 185, "high": 187, "unit": "cm"},
+                "quantity": "barefoot_height",
+                "claim": 185,
+                "terms": [
+                    {
+                        "id": "footwear",
+                        "op": "subtract",
+                        "low": 2,
+                        "high": 4,
+                        "evidence": "seen",
+                        "source": "assumption",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
     r = run_cli(str(BUDGET), str(spec_p), "--out", str(out_p), "--json")
     assert r.returncode == 0, r.stderr
 

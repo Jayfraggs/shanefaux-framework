@@ -153,6 +153,124 @@ def check_ray_convergence(pairs, kind="shadows", err_px=3.0, n_sim=300, seed=1):
     }
 
 
+def _quad_fit(t_rel, vals):
+    X = np.column_stack([np.ones_like(t_rel), t_rel, 0.5 * (t_rel ** 2)])
+    beta, _, _, _ = np.linalg.lstsq(X, vals, rcond=None)
+    pred = X @ beta
+    ss_res = float(np.sum((vals - pred) ** 2))
+    ss_tot = float(np.sum((vals - np.mean(vals)) ** 2))
+    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else 1.0
+    return beta, r2
+
+
+def check_fall_clue(timestamps, y_m, light_object=False, perspective_skewed=False):
+    assumptions = [f"real-time footage, free fall g={G} m/s^2, vertical motion facing camera"]
+    if light_object:
+        assumptions.append("air drag is likely significant for light objects")
+    if perspective_skewed or len(timestamps) < 4:
+        return {
+            "schema": 1, "method": "clue-fall", "status": "not testable",
+            "assumptions": assumptions,
+            "warnings": ["perspective-skewed plane or too few frames; fall clue not testable"],
+        }
+    t = np.asarray(timestamps, dtype=np.float64)
+    y = np.asarray(y_m, dtype=np.float64)
+    by, r2 = _quad_fit(t - t[0], y)
+    a_fit = abs(float(by[2]))
+    gap_pct = abs(a_fit - G) / G * 100.0
+    ok = gap_pct <= (25.0 if light_object else 10.0) and r2 >= 0.98
+    return {
+        "schema": 1, "method": "clue-fall",
+        "status": "consistent" if ok else "inconsistent",
+        "a_fit": a_fit, "gravity_ref": G, "gap_pct": gap_pct, "r_squared": r2,
+        "assumptions": assumptions,
+        "warnings": [] if ok else [f"fitted acceleration {a_fit:.2f} m/s^2 differs from g ({gap_pct:.1f}%)"],
+    }
+
+
+def check_projectile_clue(timestamps, x_m, y_m, perspective_skewed=False):
+    assumptions = ["motion plane faces camera", "negligible drag", "constant horizontal velocity, parabolic vertical path"]
+    if perspective_skewed or len(timestamps) < 4:
+        return {
+            "schema": 1, "method": "clue-projectile", "status": "not testable",
+            "assumptions": assumptions,
+            "warnings": ["perspective-skewed plane or too few frames; projectile clue not testable"],
+        }
+    t = np.asarray(timestamps, dtype=np.float64)
+    t_rel = t - t[0]
+    x = np.asarray(x_m, dtype=np.float64)
+    y = np.asarray(y_m, dtype=np.float64)
+    bx, _ = _quad_fit(t_rel, x)
+    by, r2_y = _quad_fit(t_rel, y)
+    # Horizontal velocity roughly constant => |ax * T| small compared to |vx|
+    dur = max(float(t_rel[-1]), 1e-6)
+    horiz_change = abs(float(bx[2]) * dur) / max(abs(float(bx[1])), 1e-3)
+    ay_ok = abs(abs(float(by[2])) - G) / G <= 0.15
+    ok = horiz_change <= 0.15 and ay_ok and r2_y >= 0.98
+    return {
+        "schema": 1, "method": "clue-projectile",
+        "status": "consistent" if ok else "inconsistent",
+        "ax": float(bx[2]), "ay": float(by[2]), "r_squared_y": r2_y, "horiz_vel_drift": horiz_change,
+        "assumptions": assumptions,
+        "warnings": [] if ok else ["trajectory departs from constant-vx, constant-g parabola"],
+    }
+
+
+def check_pendulum_clue(length_m, observed_period_s, swing_angle_deg=10.0, tol_frac=0.05):
+    assumptions = [
+        f"small-angle pendulum T = 2*pi*sqrt(L/g) with g={G} m/s^2",
+        "useful as an independent clock check",
+    ]
+    if length_m <= 0 or observed_period_s <= 0 or abs(swing_angle_deg) > 20.0:
+        return {
+            "schema": 1, "method": "clue-pendulum", "status": "not testable",
+            "assumptions": assumptions,
+            "warnings": ["small-angle approximation requires swing angle <= 20 deg and positive length/period"],
+        }
+    t_pred = 2.0 * math.pi * math.sqrt(length_m / G)
+    rel_err = abs(observed_period_s - t_pred) / t_pred
+    ok = rel_err <= tol_frac
+    return {
+        "schema": 1, "method": "clue-pendulum",
+        "status": "consistent" if ok else "inconsistent",
+        "predicted_period_s": t_pred,
+        "observed_period_s": float(observed_period_s),
+        "rel_error": rel_err,
+        "clock_ratio": t_pred / observed_period_s,
+        "assumptions": assumptions,
+        "warnings": [] if ok else [f"observed period {observed_period_s:.3f}s differs from expected {t_pred:.3f}s"],
+    }
+
+
+def check_collision_clue(m1_range, m2_range, u1, u2, v1, v2, facing_camera=True, tol_rel=0.05):
+    assumptions = ["isolated 1D collision in a plane facing camera", "masses lie within stated ranges"]
+    if (not facing_camera) or not m1_range or not m2_range or len(m1_range) != 2 or len(m2_range) != 2:
+        return {
+            "schema": 1, "method": "clue-collision", "status": "not testable",
+            "assumptions": assumptions,
+            "warnings": ["collision not testable unless plane faces camera and both masses have stated ranges"],
+        }
+    # Check whether ANY (m1, m2) in [lo, hi] x [lo, hi] conserves momentum within tol_rel.
+    m1_grid = np.linspace(float(m1_range[0]), float(m1_range[1]), 25)
+    m2_grid = np.linspace(float(m2_range[0]), float(m2_range[1]), 25)
+    best_res = float("inf")
+    scale_p = max(abs(float(m1_range[1]) * u1) + abs(float(m2_range[1]) * u2), abs(float(m1_range[1]) * v1) + abs(float(m2_range[1]) * v2), 1e-6)
+    for m1 in m1_grid:
+        for m2 in m2_grid:
+            p0 = m1 * u1 + m2 * u2
+            p1 = m1 * v1 + m2 * v2
+            best_res = min(best_res, abs(p1 - p0))
+    ok = (best_res / scale_p) <= tol_rel
+    return {
+        "schema": 1, "method": "clue-collision",
+        "status": "consistent" if ok else "inconsistent",
+        "min_momentum_residual": best_res,
+        "relative_residual": best_res / scale_p,
+        "assumptions": assumptions,
+        "warnings": [] if ok else ["no mass pair in stated ranges conserves momentum"],
+    }
+
+
 def _load_pairs(path):
     data = read_json(path)
     raw = data.get("pairs", data) if isinstance(data, dict) else data
@@ -165,7 +283,7 @@ def _load_pairs(path):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Physics clues checker (shadows, reflections).")
+    p = argparse.ArgumentParser(description="Physics clues checker (shadows, reflections, pendulum, motion).")
     s = p.add_subparsers(dest="cmd", required=True)
     for name in ("shadows", "reflections"):
         sub = s.add_parser(name)
@@ -173,15 +291,26 @@ def main():
         sub.add_argument("--err", type=float, default=3.0)
         sub.add_argument("--out")
         sub.add_argument("--json", action="store_true")
+
+    ppend = s.add_parser("pendulum")
+    ppend.add_argument("--length", type=float, required=True)
+    ppend.add_argument("--period", type=float, required=True)
+    ppend.add_argument("--angle", type=float, default=10.0)
+    ppend.add_argument("--out")
+    ppend.add_argument("--json", action="store_true")
+
     a = p.parse_args()
     try:
-        pairs = _load_pairs(a.pairs_json)
-        res = check_ray_convergence(pairs, kind=a.cmd, err_px=a.err)
+        if a.cmd in ("shadows", "reflections"):
+            pairs = _load_pairs(a.pairs_json)
+            res = check_ray_convergence(pairs, kind=a.cmd, err_px=a.err)
+        else:
+            res = check_pendulum_clue(a.length, a.period, a.angle)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         die(str(exc))
     if a.out:
         write_json(a.out, res)
-    print(json.dumps(res, indent=2) if a.json else res["verdict_text"])
+    print(json.dumps(res, indent=2) if a.json else res.get("verdict_text", res["status"]))
 
 
 if __name__ == "__main__":

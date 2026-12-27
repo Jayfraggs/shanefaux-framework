@@ -407,6 +407,11 @@ def render_card(image_path, result, claim_text=None, size=(1080, 1920)):
         extra_pills.append(("BLIND", (14, 116, 144), WHITE))
     elif b_status == "not_blind":
         extra_pills.append(("NOT BLIND", (71, 85, 105), WHITE))
+    rob = result.get("robustness")
+    if rob == "ROBUST":
+        extra_pills.append(("ROBUST", (21, 128, 61), WHITE))
+    elif rob == "FRAGILE":
+        extra_pills.append(("FRAGILE", (180, 83, 9), WHITE))
 
     for p_label, p_bg, p_fg in extra_pills:
         p_font = load_font(max(11, int(round(w * 0.022))), bold=True)

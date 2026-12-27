@@ -21,7 +21,8 @@
   <a href="#-evidence-card">Evidence Card</a> ·
   <a href="#-benchmark-results">Benchmarks</a> ·
   <a href="#-ci--releases-pack-10">CI &amp; Releases</a> ·
-  <a href="#-honesty--privacy-rules">Rules &amp; Limits</a>
+  <a href="#-honesty--privacy-rules">Rules &amp; Limits</a> ·
+  <a href="docs/README.md">Docs</a>
 </p>
 
 ---
@@ -346,6 +347,7 @@ shanefaux-framework/
 │       ├── safety/               # Verdict boundary table & safety guard tests
 │       ├── property/             # Hypothesis geometry & monotonicity tests
 │       └── cli/                  # Subprocess, schema, odd-filename & core-only tests
+├── docs/                         # Architecture, per-feature guides, contracts & ops docs
 ├── pyproject.toml                # pytest markers, --disable-socket & ruff config
 ├── requirements.txt              # Pinned core dependencies (Python 3.10–3.13)
 ├── requirements-dev.txt          # Pinned dev/test dependencies (Python 3.10–3.13)

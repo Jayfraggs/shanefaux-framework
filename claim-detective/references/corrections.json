@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "note": "Starting assumption ranges in cm, NOT research findings. Replace only with citable sources or bench data.",
+  "source": "assumption",
+  "terms": {
+    "flat_shoes": {
+      "label": "Flat shoes / sneakers",
+      "op": "subtract",
+      "low": 1.5,
+      "high": 4.0,
+      "unit": "cm",
+      "source": "assumption"
+    },
+    "boots": {
+      "label": "Boots",
+      "op": "subtract",
+      "low": 2.5,
+      "high": 6.0,
+      "unit": "cm",
+      "source": "assumption"
+    },
+    "heels_platforms": {
+      "label": "Heels or platforms",
+      "op": "subtract",
+      "low": 3.0,
+      "high": 12.0,
+      "unit": "cm",
+      "requires_measure": true,
+      "note": "ask and measure against the shoe directly",
+      "source": "assumption"
+    },
+    "footwear_unknown": {
+      "label": "Unknown footwear (covers barefoot through boots)",
+      "op": "subtract",
+      "low": 0.0,
+      "high": 6.0,
+      "unit": "cm",
+      "source": "assumption"
+    },
+    "hair": {
+      "label": "Hair above skull",
+      "op": "subtract",
+      "low": 0.0,
+      "high": 8.0,
+      "unit": "cm",
+      "source": "assumption"
+    },
+    "headwear": {
+      "label": "Hat or helmet",
+      "op": "subtract",
+      "low": 0.0,
+      "high": 12.0,
+      "unit": "cm",
+      "source": "assumption"
+    },
+    "slouch": {
+      "label": "Slouch or relaxed stance",
+      "op": "add",
+      "low": 0.0,
+      "high": 5.0,
+      "unit": "cm",
+      "source": "assumption"
+    },
+    "bent_leg_leaning": {
+      "label": "One leg bent or leaning",
+      "op": "add",
+      "low": 0.0,
+      "high": 8.0,
+      "unit": "cm",
+      "force_cant_tell": true,
+      "note": "measure directly or verdict is CANT_TELL",
+      "source": "assumption"
+    },
+    "time_of_day": {
+      "label": "Time of day variation",
+      "op": "add",
+      "low": -1.0,
+      "high": 1.0,
+      "unit": "cm",
+      "source": "assumption"
+    }
+  }
+}

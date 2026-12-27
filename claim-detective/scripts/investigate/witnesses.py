@@ -115,6 +115,144 @@ def _load_witnesses(target):
     die(f"Target not found: {p}")
 
 
+CONFLICT_CHECK_ORDER = [
+    "reference_size",
+    "depth_difference",
+    "camera_tilt",
+    "lens_edge",
+    "click_error",
+    "hidden_footwear",
+    "edited_media",
+]
+
+
+def compare_witnesses(witnesses_list, conflict_checks=None, claim=None):
+    """Compare witness intervals: never average conflicts; envelope agreeing independent ones."""
+    import math
+    from measure import verdict as compute_verdict
+
+    active = []
+    dropped = []
+    for i, w in enumerate(witnesses_list):
+        wid = w.get("id", f"w{i + 1}")
+        if w.get("defect"):
+            # Drop only for a documented defect, and keep it visible in output.
+            dropped.append({
+                "id": wid,
+                "defect": str(w["defect"]),
+                "low": w.get("low"),
+                "estimate": w.get("estimate"),
+                "high": w.get("high"),
+            })
+        else:
+            active.append({**w, "id": wid})
+
+    conflicts = []
+    pair_checks = []
+    for i in range(len(active)):
+        for j in range(i + 1, len(active)):
+            a, b = active[i], active[j]
+            lo1, mid1, hi1 = float(a["low"]), float(a["estimate"]), float(a["high"])
+            lo2, mid2, hi2 = float(b["low"]), float(b["estimate"]), float(b["high"])
+            overlaps = not (hi1 < lo2 or hi2 < lo1)
+            spread = math.hypot(max(0.5 * (hi1 - lo1), 1e-9), max(0.5 * (hi2 - lo2), 1e-9))
+            gap = abs(mid1 - mid2)
+            gap_ratio = gap / spread
+            is_conflict = (not overlaps) and (gap_ratio > 2.0)
+            entry = {
+                "a": a["id"],
+                "b": b["id"],
+                "overlaps": overlaps,
+                "median_gap": gap,
+                "combined_spread": spread,
+                "gap_ratio": gap_ratio,
+                "conflict": is_conflict,
+            }
+            pair_checks.append(entry)
+            if is_conflict:
+                conflicts.append(entry)
+
+    checks_in = conflict_checks or {}
+    checklist_report = [
+        {"check": key, "finding": checks_in.get(key, "not yet checked")}
+        for key in CONFLICT_CHECK_ORDER
+    ]
+
+    warnings = []
+    if dropped:
+        warnings.append(f"{len(dropped)} witness(es) excluded due to documented defects (still listed)")
+
+    if conflicts:
+        warnings.append("unresolved conflict between witnesses: never averaged; verdict forced to CANT_TELL")
+        return {
+            "schema": 1,
+            "method": "witness-compare",
+            "status": "conflict",
+            "estimate": None,
+            "low": None,
+            "high": None,
+            "claim": claim,
+            "verdict": "CANT_TELL",
+            "active_witnesses": [w["id"] for w in active],
+            "dropped": dropped,
+            "pairs": pair_checks,
+            "conflicts": conflicts,
+            "investigation_order": checklist_report,
+            "assumptions": ["conflicting witnesses are never averaged or dropped without a documented defect"],
+            "warnings": warnings,
+        }
+
+    # Combine only agreeing, independent witnesses via plain conservative envelope.
+    plan = plan_witnesses(active)
+    selected_ids = set(plan["selected"])
+    agreeing_indep = [w for w in active if w["id"] in selected_ids] if selected_ids else active
+    if not agreeing_indep:
+        return {
+            "schema": 1,
+            "method": "witness-compare",
+            "status": "no_witnesses",
+            "estimate": None,
+            "low": None,
+            "high": None,
+            "claim": claim,
+            "verdict": "CANT_TELL",
+            "active_witnesses": [],
+            "dropped": dropped,
+            "pairs": pair_checks,
+            "conflicts": [],
+            "investigation_order": [],
+            "assumptions": [],
+            "warnings": warnings + ["no valid witnesses remain"],
+        }
+
+    env_lo = min(float(w["low"]) for w in agreeing_indep)
+    env_hi = max(float(w["high"]) for w in agreeing_indep)
+    env_mid = 0.5 * (env_lo + env_hi)
+    unit = agreeing_indep[0].get("unit", "unit")
+    return {
+        "schema": 1,
+        "method": "witness-compare",
+        "status": "agree",
+        "estimate": env_mid,
+        "low": env_lo,
+        "high": env_hi,
+        "unit": unit,
+        "claim": claim,
+        "verdict": compute_verdict(env_lo, env_mid, env_hi, claim),
+        "combined_ids": [w["id"] for w in agreeing_indep],
+        "active_witnesses": [w["id"] for w in active],
+        "dropped": dropped,
+        "pairs": pair_checks,
+        "conflicts": [],
+        "robustness_cap": plan["robustness_cap"],
+        "investigation_order": [],
+        "assumptions": [
+            "combined via plain conservative envelope (lowest low to highest high) of agreeing independent witnesses",
+        ],
+        "warnings": warnings + plan["warnings"],
+    }
+
+
 def cmd_plan(a):
     ws = _load_witnesses(a.target)
     res = plan_witnesses(ws)
@@ -131,15 +269,43 @@ def cmd_plan(a):
             print(f"warning: {w}")
 
 
+def cmd_compare(a):
+    ws = _load_witnesses(a.target)
+    checks = read_json(a.checks) if a.checks else None
+    res = compare_witnesses(ws, conflict_checks=checks, claim=a.claim)
+    if a.out:
+        write_json(a.out, res)
+    if a.json:
+        print(json.dumps(res, indent=2))
+    else:
+        print(f"Status: {res['status']}  verdict={res['verdict']}")
+        if res["low"] is not None:
+            print(f"Conservative envelope: {res['low']:.2f} to {res['high']:.2f} {res.get('unit', '')}")
+        if res["dropped"]:
+            print("Dropped (documented defects): " + ", ".join(f"{d['id']} ({d['defect']})" for d in res["dropped"]))
+        for w in res["warnings"]:
+            print(f"warning: {w}")
+
+
 def main():
-    p = argparse.ArgumentParser(description="Plan independent measurement witnesses.")
+    p = argparse.ArgumentParser(description="Plan and compare independent measurement witnesses.")
     s = p.add_subparsers(dest="cmd", required=True)
     pp = s.add_parser("plan", help="Score independence and select up to 3 witnesses.")
     pp.add_argument("target")
     pp.add_argument("--out")
     pp.add_argument("--json", action="store_true")
+
+    pc = s.add_parser("compare", help="Compare witness intervals and diagnose conflicts.")
+    pc.add_argument("target")
+    pc.add_argument("--checks", help="Optional JSON mapping conflict checklist keys to findings.")
+    pc.add_argument("--claim", type=float)
+    pc.add_argument("--out")
+    pc.add_argument("--json", action="store_true")
     a = p.parse_args()
-    cmd_plan(a)
+    if a.cmd == "plan":
+        cmd_plan(a)
+    else:
+        cmd_compare(a)
 
 
 if __name__ == "__main__":

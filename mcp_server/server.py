@@ -336,8 +336,9 @@ def create_server(root_dir: Path | str | None = None) -> MCPServer:
         src = _safe_path(root, image_path, must_exist=True)
         dst = _safe_path(root, output_path, must_not_exist=True)
         dst.parent.mkdir(parents=True, exist_ok=True)
+        card_warnings: list[str] = []
         try:
-            im = card_mod.render_card(str(src), result, claim_text=claim_text)
+            im, _tf, card_warnings = card_mod.render_card(str(src), result, claim_text=claim_text)
             im.save(dst, format="PNG")
         except Exception as exc:
             raise ValueError(f"Failed to render evidence card: {exc}") from exc
@@ -352,7 +353,7 @@ def create_server(root_dir: Path | str | None = None) -> MCPServer:
             "claim": result.get("claim"),
             "verdict": result.get("verdict"),
             "assumptions": list(result.get("assumptions", [])),
-            "warnings": list(result.get("warnings", [])),
+            "warnings": [*list(result.get("warnings", [])), *list(card_warnings)],
             "output_path": str(output_path),
             "summary": f"card: wrote {output_path}",
         }

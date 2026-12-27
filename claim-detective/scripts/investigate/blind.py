@@ -17,6 +17,7 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 
+from investigate.blind_check import evaluate_blind_status  # noqa: E402
 from investigate.common import (  # noqa: E402
     append_log,
     canonical_json,
@@ -279,9 +280,18 @@ def cmd_reveal(a):
     point_sources = run_data.get("point_sources")
     judged = compute_verdict(lo, mid, hi, claim_val, point_sources=point_sources)
 
+    blind_status, blind_reasons = evaluate_blind_status(
+        intake_session=a.intake_session,
+        measurer_session=a.measurer_session,
+        task_text=a.task,
+        caption_visible=a.caption_visible,
+    )
+
     warnings = list(run_data.get("warnings") or [])
     if already_revealed and "post_reveal run" not in warnings:
         warnings.append("post_reveal run (recorded after initial reveal; original preserved)")
+    if blind_status != "blind":
+        warnings.append("not_blind: " + "; ".join(blind_reasons))
 
     out_run = {
         **run_data,
@@ -291,6 +301,8 @@ def cmd_reveal(a):
         "claim_hash": case_data["claim_hash"],
         "lock_hash": case_data["lock_hash"],
         "revealed_at": utc_now(),
+        "blind_status": blind_status,
+        "blind_reasons": blind_reasons,
         # Unconditionally enforced — cannot be cleared by CLI or input JSON.
         "post_reveal": already_revealed,
     }
@@ -364,6 +376,10 @@ def main():
     pr = s.add_parser("reveal", help="Verify seal and lock hashes, then judge run result against claim.")
     pr.add_argument("--case-dir", required=True)
     pr.add_argument("--run", required=True, help="Result JSON file (shared contract).")
+    pr.add_argument("--intake-session", help="Session ID that saw and sealed the claim.")
+    pr.add_argument("--measurer-session", help="Fresh session ID that performed the measurement.")
+    pr.add_argument("--task", help="Neutral task text given to the measurer.")
+    pr.add_argument("--caption-visible", action="store_true", help="Flag that claim caption remained visible on media.")
     pr.add_argument("--json", action="store_true")
 
     a = p.parse_args()

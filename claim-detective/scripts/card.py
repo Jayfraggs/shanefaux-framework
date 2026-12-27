@@ -397,20 +397,28 @@ def render_card(image_path, result, claim_text=None, size=(1080, 1920)):
     draw.rounded_rectangle(stamp_rect, radius=max(8, int(w * 0.012)), fill=v_bg)
     draw.text((pad + stamp_px, fy + stamp_py - vb[1]), v_label, font=v_font, fill=v_fg)
 
-    # Optional POST-REVEAL badge beside verdict stamp
+    # Optional POST-REVEAL and BLIND / NOT BLIND badges beside verdict stamp
     right_anchor = stamp_rect[2]
+    extra_pills = []
     if result.get("post_reveal"):
-        pr_label = "POST-REVEAL"
-        pr_font = load_font(max(12, int(round(w * 0.024))), bold=True)
-        pb = draw.textbbox((0, 0), pr_label, font=pr_font)
+        extra_pills.append(("POST-REVEAL", WARN_AMBER, LABEL_BG))
+    b_status = result.get("blind_status")
+    if b_status == "blind":
+        extra_pills.append(("BLIND", (14, 116, 144), WHITE))
+    elif b_status == "not_blind":
+        extra_pills.append(("NOT BLIND", (71, 85, 105), WHITE))
+
+    for p_label, p_bg, p_fg in extra_pills:
+        p_font = load_font(max(11, int(round(w * 0.022))), bold=True)
+        pb = draw.textbbox((0, 0), p_label, font=p_font)
         pw, ph = pb[2] - pb[0], pb[3] - pb[1]
-        px0 = right_anchor + 14
-        if px0 + pw + 24 < w - pad:
+        px0 = right_anchor + 12
+        if px0 + pw + 22 < w - pad:
             py0 = fy + (stamp_rect[3] - stamp_rect[1] - (ph + 14)) // 2
-            pr_rect = (px0, py0, px0 + pw + 24, py0 + ph + 14)
-            draw.rounded_rectangle(pr_rect, radius=max(6, int(w * 0.009)), fill=WARN_AMBER)
-            draw.text((px0 + 12, py0 + 7 - pb[1]), pr_label, font=pr_font, fill=LABEL_BG)
-            right_anchor = pr_rect[2]
+            p_rect = (px0, py0, px0 + pw + 22, py0 + ph + 14)
+            draw.rounded_rectangle(p_rect, radius=max(6, int(w * 0.009)), fill=p_bg)
+            draw.text((px0 + 11, py0 + 7 - pb[1]), p_label, font=p_font, fill=p_fg)
+            right_anchor = p_rect[2]
 
     # Method tag beside stamp if space allows
     method_label = str(result.get("method") or "").upper()

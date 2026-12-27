@@ -47,6 +47,18 @@ For clips where timing, speed, or motion matters:
 4. Have the skeptic change the biggest assumption (e.g., turn on `--drag`, vary `e` or envelope mass) and show whether the verdict survives.
 5. A violated model means "inconsistent with these assumptions" — never automatically "fake"; exceeding a record is "extraordinary", not impossible.
 
+## Investigator mode (Pack 8 / 9)
+Run in order; check progress anytime with `scripts/investigate/run.py status cases/<id>/` (no step is skipped silently):
+1. **Intake & seal:** `investigate/blind.py seal` — store salted claim in `sealed.json`; `case.json` keeps only SHA-256.
+2. **Blind measure:** write a neutral task verified by `investigate/blind_check.py check-task`; mask captions on a copy if visible; use a fresh session if possible (otherwise label `not_blind`).
+3. **Witnesses:** `investigate/witnesses.py plan` / `compare` — score independence; never average conflicting witnesses.
+4. **Lock & reveal:** `investigate/blind.py lock` then `reveal` (post-reveal edits create a new `post_reveal` run).
+5. **Error budget:** `investigate/checklist.py` + `investigate/budget.py` — report both *as seen* and corrected values; hidden feet forces `CANT_TELL`.
+6. **Suspects:** `investigate/suspects.py rank` and `flip` — label `ROBUST` or `FRAGILE` (always with reason).
+7. **Theory board & clues:** `investigate/theories.py`, `theory_tests.py`, `clues.py` (`shadows`, `reflections`, `pendulum`, `apply`).
+8. **Experiment (optional):** `investigate/experiment.py design` (refuses hazards) and `add` (3+ trials, keeps outliers).
+9. **Case file & card:** `investigate/report.py` (`case.md` + optional `script`) and `scripts/card.py`.
+
 ## Commands
 Points are `x,y` pixels. Lengths use any one unit. `--err` is click error in pixels, `--tol` is reference size uncertainty (fraction).
 

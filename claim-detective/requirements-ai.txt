@@ -1,7 +1,7 @@
 # Optional AI dependencies for Pack 6 (scripts/detect.py & scripts/setup_models.py).
 # Core tools (measure.py, bench.py, card.py, video.py, rectify.py, forensics.py)
 # run WITHOUT installing any package from this file.
-torch>=2.4
-transformers>=4.48
-huggingface-hub>=0.26
-safetensors>=0.4
+torch>=2.15.0
+transformers>=5.27.1
+huggingface-hub>=2.7.0
+safetensors>=0.8.0
